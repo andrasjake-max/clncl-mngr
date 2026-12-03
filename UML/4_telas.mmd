@@ -1,0 +1,113 @@
+classDiagram
+  direction TB
+  class TelaAbstrata {
+    <<abstract>>
+    +tela_opcoes()* int
+    +menu(titulo: str, opcoes: list[tuple[int, str]]) int
+    +formulario(titulo: str, campos: list[tuple[str, str, bool]], normalizadores: dict[str, Callable[[str], object]] | None, opcoes: dict[str, list[str]] | None) dict
+    #le_texto_popup(mensagem: str) str
+    +converte_inteiro(valor: str)$ int
+    +converte_valor(valor: str, minimo: float)$ float
+    +converte_digitos(valor: str, tamanhos: tuple[int, ...])$ str
+    +converte_data(valor: str)$ date
+    +converte_hora(valor: str)$ time
+    +le_num_inteiro(mensagem: str, ints_validos: list[int] | None) int
+    +le_valor(mensagem: str, minimo: float) float
+    +le_texto(mensagem: str, obrigatorio: bool) str
+    +le_digitos(mensagem: str, tamanhos: tuple) str
+    +le_cpf(mensagem: str) str
+    +le_data(mensagem: str) date
+    +le_hora(mensagem: str) time
+    +le_sim_nao(mensagem: str) bool
+    +mostra_mensagem(msg: str)
+    +mostra_lista(titulo: str, itens: list[str], continuar_operacao: bool) bool
+    +formata_data(data: date) str
+    +formata_hora(hora: time) str
+    +formata_valor(valor: float) str
+  }
+  class TelaAtendimento {
+    +tela_opcoes() int
+    +pega_dados_atendimento() dict
+    +mostra_atendimento(dados_atendimento: dict)
+    +mostra_atendimentos(atendimentos: list[dict], continuar_operacao: bool) bool
+    #formata_atendimento(dados_atendimento: dict) str
+    +seleciona_atendimento() int
+  }
+  class TelaClinica {
+    #converte_hora(valor: str)$ time
+    +tela_opcoes() int
+    +pega_dados_clinica() dict
+    +mostra_clinica(dados_clinica: dict)
+    +mostra_clinicas(clinicas: list[dict], continuar_operacao: bool) bool
+    #formata_clinica(dados_clinica: dict) str
+    +seleciona_clinica() int
+    +seleciona_profissional() str
+  }
+  class TelaPaciente {
+    #valida_digitos(valor: str, tamanhos: tuple[int, ...])$ str
+    #converte_data(valor: str)$ date
+    +tela_opcoes() int
+    +pega_dados_paciente() dict
+    +pega_cpf_responsavel() str | None
+    +mostra_paciente(dados_paciente: dict)
+    +mostra_pacientes(pacientes: list[dict], continuar_operacao: bool) bool
+    +seleciona_paciente() str
+  }
+  class TelaPagamento {
+    #converte_modalidade(valor: str)$ str
+    +tela_opcoes() int
+    +pega_dados_pagamento(bandeiras: tuple) dict
+    +mostra_pagamento(dados_pagamento: dict)
+    +mostra_pagamentos(pagamentos: list[dict], continuar_operacao: bool) bool
+    +seleciona_pagamento() int
+  }
+  class TelaProcedimento {
+    +tela_opcoes() int
+    +pega_dados_procedimento() dict
+    +mostra_procedimento(dados_procedimento: dict)
+    +mostra_procedimentos(procedimentos: list[dict], continuar_operacao: bool) bool
+    +seleciona_atendimento() int
+    +seleciona_procedimento() int
+  }
+  class TelaProfissional {
+    +tela_opcoes() int
+    +pega_dados_profissional() dict
+    +mostra_profissional(dados_profissional: dict)
+    +mostra_profissionais(profissionais: list[dict], continuar_operacao: bool) bool
+    +seleciona_profissional() str
+  }
+  class TelaRelatorio {
+    -titulo: int
+    +«create» TelaRelatorio()
+    +tela_opcoes() int
+    +mostra_titulo(titulo: str)
+    #mostra_item(texto: str)
+    +mostra_itens(itens: list[str])
+    +mostra_clinica(posicao: int, dados_clinica: dict)
+    +mostra_clinicas(clinicas: list[tuple[int, dict]])
+    +mostra_atendimento(rotulo: str, dados_atendimento: dict)
+    +mostra_atendimentos(atendimentos: list[tuple[str, dict]])
+    +mostra_procedimento_realizado(posicao: int, dados_procedimento: dict)
+    +mostra_procedimentos_realizados(procedimentos: list[tuple[int, dict]])
+    +mostra_procedimento(rotulo: str, dados_procedimento: dict)
+    +mostra_procedimentos(procedimentos: list[tuple[str, dict]])
+  }
+  class TelaSistema {
+    +tela_opcoes() int
+  }
+  class TelaTipoAtendimento {
+    +tela_opcoes() int
+    +pega_dados_tipo() dict
+    +mostra_tipo(dados_tipo: dict)
+    +mostra_tipos(tipos: list[dict], continuar_operacao: bool) bool
+    +seleciona_tipo() int
+  }
+  TelaAbstrata <|-- TelaAtendimento
+  TelaAbstrata <|-- TelaClinica
+  TelaAbstrata <|-- TelaPaciente
+  TelaAbstrata <|-- TelaPagamento
+  TelaAbstrata <|-- TelaProcedimento
+  TelaAbstrata <|-- TelaProfissional
+  TelaAbstrata <|-- TelaRelatorio
+  TelaAbstrata <|-- TelaSistema
+  TelaAbstrata <|-- TelaTipoAtendimento

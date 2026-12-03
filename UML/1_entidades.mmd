@@ -1,0 +1,180 @@
+classDiagram
+  direction TB
+  class Pessoa {
+    <<abstract>>
+    -nome: str
+    -celular: str
+    -cpf: str
+    +«create» Pessoa(nome: str, celular: str, cpf: str)
+    +«get» nome() str
+    +«set» nome(nome: str)
+    +«get» celular() str
+    +«set» celular(celular: str)
+    +«get» cpf() str
+    +«set» cpf(cpf: str)
+    +tipo()* str
+  }
+  class Paciente {
+    -data_nascimento: date
+    -responsavel: Paciente | None
+    +«create» Paciente(nome: str, celular: str, cpf: str, data_nascimento: date, responsavel: Paciente | None)
+    +«get» data_nascimento() date
+    +«set» data_nascimento(data_nascimento: date)
+    +«get» responsavel() Paciente | None
+    +«set» responsavel(responsavel: Paciente | None)
+    +idade_em(data: date) int
+    +eh_maior_de_idade(data: date) bool
+    +pode_ser_atendido_em(data: date) bool
+    +tipo() str
+  }
+  class ProfissionalSaude {
+    -especialidade: str
+    -registro_profissional: str
+    +«create» ProfissionalSaude(nome: str, celular: str, cpf: str, especialidade: str, registro_profissional: str)
+    +«get» especialidade() str
+    +«set» especialidade(especialidade: str)
+    +«get» registro_profissional() str
+    +«set» registro_profissional(registro_profissional: str)
+    +tipo() str
+  }
+  class Clinica {
+    -codigo: int
+    -nome: str
+    -cidade: str
+    -descricao: str
+    -horario_abertura: time
+    -horario_fechamento: time
+    -profissionais: list[ProfissionalSaude]
+    +«create» Clinica(codigo: int, nome: str, cidade: str, descricao: str, horario_abertura: time, horario_fechamento: time)
+    +«get» codigo() int
+    +«get» nome() str
+    +«set» nome(nome: str)
+    +«get» cidade() str
+    +«set» cidade(cidade: str)
+    +«get» descricao() str
+    +«set» descricao(descricao: str)
+    +«get» horario_abertura() time
+    +«get» horario_fechamento() time
+    +«get» profissionais() list[ProfissionalSaude]
+    +define_funcionamento(abertura: time, fechamento: time)
+    +funciona_entre(inicio: time, fim: time) bool
+    +incluir_profissional(profissional: ProfissionalSaude)
+    +excluir_profissional(profissional: ProfissionalSaude)
+    +possui_profissional(profissional: ProfissionalSaude) bool
+  }
+  class TipoAtendimento {
+    -codigo: int
+    -nome: str
+    -descricao: str
+    +«create» TipoAtendimento(codigo: int, nome: str, descricao: str)
+    +«get» codigo() int
+    +«get» nome() str
+    +«set» nome(nome: str)
+    +«get» descricao() str
+    +«set» descricao(descricao: str)
+  }
+  class Atendimento {
+    -codigo: int
+    -clinica: Clinica
+    -paciente: Paciente
+    -profissional: ProfissionalSaude
+    -tipo: TipoAtendimento
+    -data: date
+    -hora_inicio: time
+    -hora_fim: time
+    -valor: float
+    -procedimentos: list[Procedimento]
+    -proximo_codigo_procedimento: int
+    +«create» Atendimento(codigo: int, clinica: Clinica, paciente: Paciente, profissional: ProfissionalSaude, tipo: TipoAtendimento, data: date, hora_inicio: time, hora_fim: time, valor: float)
+    +«get» codigo() int
+    +«get» clinica() Clinica
+    +«set» clinica(clinica: Clinica)
+    +«get» paciente() Paciente
+    +«set» paciente(paciente: Paciente)
+    +«get» profissional() ProfissionalSaude
+    +«set» profissional(profissional: ProfissionalSaude)
+    +«get» tipo() TipoAtendimento
+    +«set» tipo(tipo: TipoAtendimento)
+    +«get» data() date
+    +«get» hora_inicio() time
+    +«get» hora_fim() time
+    +«get» valor() float
+    +«set» valor(valor: float)
+    +«get» procedimentos() list[Procedimento]
+    +define_horario(data: date, inicio: time, fim: time)
+    +conflita_com(data: date, inicio: time, fim: time) bool
+    +valor_total() float
+    +incluir_procedimento(descricao: str, custo: float, profissional: ProfissionalSaude) Procedimento
+    +pega_procedimento_por_codigo(codigo: int) Procedimento | None
+    +excluir_procedimento(procedimento: Procedimento)
+  }
+  class Procedimento {
+    -codigo: int
+    -descricao: str
+    -custo: float
+    -profissional: ProfissionalSaude
+    +«create» Procedimento(codigo: int, descricao: str, custo: float, profissional: ProfissionalSaude)
+    +«get» codigo() int
+    +«get» descricao() str
+    +«set» descricao(descricao: str)
+    +«get» custo() float
+    +«set» custo(custo: float)
+    +«get» profissional() ProfissionalSaude
+    +«set» profissional(profissional: ProfissionalSaude)
+  }
+  class Pagamento {
+    <<abstract>>
+    -codigo: int
+    -data: date
+    -atendimento: Atendimento
+    -valor_pago: float
+    +«create» Pagamento(codigo: int, data: date, atendimento: Atendimento, valor_pago: float)
+    +«get» codigo() int
+    +«get» data() date
+    +«set» data(data: date)
+    +«get» atendimento() Atendimento
+    +«set» atendimento(atendimento: Atendimento)
+    +«get» paciente() Paciente
+    +«get» valor_pago() float
+    +«set» valor_pago(valor_pago: float)
+    +modalidade()* str
+    +detalhes()* str
+  }
+  class PagamentoDinheiro {
+    +«create» PagamentoDinheiro(codigo: int, data: date, atendimento: Atendimento, valor_pago: float)
+    +modalidade() str
+    +detalhes() str
+  }
+  class PagamentoPix {
+    -cpf_pagador: str
+    +«create» PagamentoPix(codigo: int, data: date, atendimento: Atendimento, valor_pago: float, cpf_pagador: str)
+    +«get» cpf_pagador() str
+    +«set» cpf_pagador(cpf_pagador: str)
+    +modalidade() str
+    +detalhes() str
+  }
+  class PagamentoCartao {
+    -numero_cartao: str
+    -bandeira: str
+    +«create» PagamentoCartao(codigo: int, data: date, atendimento: Atendimento, valor_pago: float, numero_cartao: str, bandeira: str)
+    +«get» numero_cartao() str
+    +«set» numero_cartao(numero_cartao: str)
+    +«get» bandeira() str
+    +«set» bandeira(bandeira: str)
+    +modalidade() str
+    +detalhes() str
+  }
+  Pessoa <|-- Paciente
+  Pessoa <|-- ProfissionalSaude
+  Pagamento <|-- PagamentoDinheiro
+  Pagamento <|-- PagamentoPix
+  Pagamento <|-- PagamentoCartao
+  Paciente "0..*" --> "0..1" Paciente : responsavel
+  Clinica "0..*" o-- "0..*" ProfissionalSaude : profissionais
+  Atendimento "0..*" --> "1" Clinica : clinica
+  Atendimento "0..*" --> "1" Paciente : paciente
+  Atendimento "0..*" --> "1" ProfissionalSaude : profissional
+  Atendimento "0..*" --> "1" TipoAtendimento : tipo
+  Atendimento "1" *-- "0..*" Procedimento : procedimentos
+  Procedimento "0..*" --> "1" ProfissionalSaude : profissional
+  Pagamento "0..*" --> "1" Atendimento : atendimento

@@ -3,6 +3,7 @@ from limite.tela_atendimento import TelaAtendimento
 from entidade.atendimento import Atendimento
 from entidade.pessoa import Pessoa
 from entidade.clinica import Clinica
+from persistencia.atendimento_dao import AtendimentoDAO
 from exceptions.sistema_exception import SistemaException
 from exceptions.registro_nao_encontrado_exception import \
     RegistroNaoEncontradoException
@@ -25,31 +26,63 @@ if TYPE_CHECKING:
 class ControladorAtendimentos:
 
     def __init__(self, controlador_sistema: "ControladorSistema") -> None:
-        self.__atendimentos = []
+        self.__atendimento_dao = AtendimentoDAO()
         self.__tela_atendimento = TelaAtendimento()
         self.__controlador_sistema = controlador_sistema
-        self.__proximo_codigo = 1
+        self.__proximo_codigo = 1 + max(
+            [atendimento.codigo for atendimento in self.atendimentos],
+            default=0)
 
     @property
     def atendimentos(self) -> list[Atendimento]:
-        return list(self.__atendimentos)
+        return self.__atendimento_dao.get_all()
 
     def pega_atendimento_por_codigo(self, codigo: int) -> Atendimento | None:
-        for atendimento in self.__atendimentos:
-            if atendimento.codigo == codigo:
-                return atendimento
-        return None
+        return self.__atendimento_dao.get(codigo)
 
     def atendimentos_da_clinica(self, clinica: Clinica) -> list[Atendimento]:
-        return [a for a in self.__atendimentos if a.clinica is clinica]
+        return [a for a in self.atendimentos if a.clinica is clinica]
 
     def atendimentos_da_pessoa(self, pessoa: Pessoa) -> list[Atendimento]:
-        return [a for a in self.__atendimentos
+        return [a for a in self.atendimentos
                 if a.paciente is pessoa or a.profissional is pessoa
                 or any(p.profissional is pessoa for p in a.procedimentos)]
 
+    def salva_atendimento(self, atendimento: Atendimento) -> None:
+        self.__atendimento_dao.update(atendimento)
+
+    def salva_atendimentos(self) -> None:
+        for atendimento in self.atendimentos:
+            self.__atendimento_dao.update(atendimento)
+
+    def reconecta_cadastros(self) -> None:
+        sistema = self.__controlador_sistema
+        profissionais = sistema.controlador_profissionais
+        for atendimento in self.atendimentos:
+            clinica = sistema.controlador_clinicas.pega_clinica_por_codigo(
+                atendimento.clinica.codigo)
+            if clinica is not None:
+                atendimento.clinica = clinica
+            paciente = sistema.controlador_pacientes.pega_paciente_por_cpf(
+                atendimento.paciente.cpf)
+            if paciente is not None:
+                atendimento.paciente = paciente
+            profissional = profissionais.pega_profissional_por_cpf(
+                atendimento.profissional.cpf)
+            if profissional is not None:
+                atendimento.profissional = profissional
+            tipo = sistema.controlador_tipos_atendimento \
+                .pega_tipo_por_codigo(atendimento.tipo.codigo)
+            if tipo is not None:
+                atendimento.tipo = tipo
+            for procedimento in atendimento.procedimentos:
+                profissional = profissionais.pega_profissional_por_cpf(
+                    procedimento.profissional.cpf)
+                if profissional is not None:
+                    procedimento.profissional = profissional
+
     def __seleciona_atendimento(self) -> Atendimento:
-        if not self.__atendimentos:
+        if not self.atendimentos:
             raise ListaVaziaException("atendimento")
         if not self.lista_atendimentos(continuar_operacao=True):
             raise EntradaCancelada
@@ -125,7 +158,7 @@ class ControladorAtendimentos:
         if not clinica.possui_profissional(profissional):
             raise ProfissionalNaoVinculadoException(profissional.nome,
                                                     clinica.nome)
-        for outro in self.__atendimentos:
+        for outro in self.atendimentos:
             if outro is ignorar or not outro.conflita_com(data, inicio, fim):
                 continue
             if outro.profissional is profissional:
@@ -150,7 +183,7 @@ class ControladorAtendimentos:
                 cadastros["tipo"], dados_atendimento["data"],
                 dados_atendimento["hora_inicio"],
                 dados_atendimento["hora_fim"], dados_atendimento["valor"])
-            self.__atendimentos.append(atendimento)
+            self.__atendimento_dao.add(atendimento)
             self.__proximo_codigo += 1
             self.__tela_atendimento.mostra_mensagem(
                 "Atendimento agendado com codigo {}!".format(
@@ -184,6 +217,7 @@ class ControladorAtendimentos:
             atendimento.paciente = cadastros["paciente"]
             atendimento.profissional = cadastros["profissional"]
             atendimento.tipo = cadastros["tipo"]
+            self.__atendimento_dao.update(atendimento)
             self.__tela_atendimento.mostra_mensagem("Atendimento alterado!")
         except SistemaException as e:
             self.__tela_atendimento.mostra_mensagem("ATENCAO: {}".format(e))
@@ -191,11 +225,11 @@ class ControladorAtendimentos:
     def lista_atendimentos(self,
                            continuar_operacao: bool = False) -> bool:
         try:
-            if not self.__atendimentos:
+            if not self.atendimentos:
                 raise ListaVaziaException("atendimento")
             pagamentos = self.__controlador_sistema.controlador_pagamentos
             dados_atendimentos = []
-            for atendimento in self.__atendimentos:
+            for atendimento in self.atendimentos:
                 dados_atendimentos.append({
                     "codigo": atendimento.codigo,
                     "clinica": atendimento.clinica.nome,
@@ -225,7 +259,7 @@ class ControladorAtendimentos:
             if pagamentos.pagamentos_do_atendimento(atendimento):
                 raise RegistroEmUsoException(
                     "Atendimento", "possui pagamentos registrados")
-            self.__atendimentos.remove(atendimento)
+            self.__atendimento_dao.remove(atendimento.codigo)
             self.__tela_atendimento.mostra_mensagem(
                 "Atendimento e seus procedimentos excluidos!")
         except SistemaException as e:

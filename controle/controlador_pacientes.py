@@ -4,6 +4,7 @@ from limite.tela_paciente import TelaPaciente
 from exceptions.entrada_cancelada_exception import EntradaCancelada
 from entidade.paciente import Paciente, calcula_idade, \
     IDADE_MINIMA_INDEPENDENTE
+from persistencia.paciente_dao import PacienteDAO
 from exceptions.sistema_exception import SistemaException
 from exceptions.dado_invalido_exception import DadoInvalidoException
 from exceptions.registro_repetido_exception import RegistroRepetidoException
@@ -19,19 +20,16 @@ if TYPE_CHECKING:
 class ControladorPacientes:
 
     def __init__(self, controlador_sistema: "ControladorSistema") -> None:
-        self.__pacientes = []
+        self.__paciente_dao = PacienteDAO()
         self.__tela_paciente = TelaPaciente()
         self.__controlador_sistema = controlador_sistema
 
     @property
     def pacientes(self) -> list[Paciente]:
-        return list(self.__pacientes)
+        return self.__paciente_dao.get_all()
 
     def pega_paciente_por_cpf(self, cpf: str) -> Paciente | None:
-        for paciente in self.__pacientes:
-            if paciente.cpf == cpf:
-                return paciente
-        return None
+        return self.__paciente_dao.get(cpf)
 
     def __pega_responsavel(self, dados_paciente: dict) -> Paciente | None:
         idade = calcula_idade(dados_paciente["data_nascimento"],
@@ -65,14 +63,14 @@ class ControladorPacientes:
                                 dados_paciente["cpf"],
                                 dados_paciente["data_nascimento"],
                                 responsavel)
-            self.__pacientes.append(paciente)
+            self.__paciente_dao.add(paciente)
             self.__tela_paciente.mostra_mensagem("Paciente cadastrado!")
         except SistemaException as e:
             self.__tela_paciente.mostra_mensagem("ATENCAO: {}".format(e))
 
     def alterar_paciente(self) -> None:
         try:
-            if not self.__pacientes:
+            if not self.pacientes:
                 raise ListaVaziaException("paciente")
             if not self.lista_pacientes(continuar_operacao=True):
                 raise EntradaCancelada
@@ -89,11 +87,19 @@ class ControladorPacientes:
             if responsavel is paciente:
                 raise DadoInvalidoException(
                     "responsavel", "paciente nao pode ser responsavel por si")
+            cpf_anterior = paciente.cpf
             paciente.data_nascimento = novos_dados_paciente["data_nascimento"]
             paciente.responsavel = responsavel
             paciente.nome = novos_dados_paciente["nome"]
             paciente.celular = novos_dados_paciente["celular"]
             paciente.cpf = novos_dados_paciente["cpf"]
+            if paciente.cpf != cpf_anterior:
+                self.__paciente_dao.remove(cpf_anterior)
+                self.__paciente_dao.add(paciente)
+            else:
+                self.__paciente_dao.update(paciente)
+            self.__controlador_sistema.controlador_atendimentos \
+                .salva_atendimentos()
             self.__tela_paciente.mostra_mensagem("Paciente alterado!")
         except SistemaException as e:
             self.__tela_paciente.mostra_mensagem("ATENCAO: {}".format(e))
@@ -101,10 +107,10 @@ class ControladorPacientes:
     def lista_pacientes(self,
                         continuar_operacao: bool = False) -> bool:
         try:
-            if not self.__pacientes:
+            if not self.pacientes:
                 raise ListaVaziaException("paciente")
             pacientes = []
-            for paciente in self.__pacientes:
+            for paciente in self.pacientes:
                 responsavel = "-"
                 if paciente.responsavel is not None:
                     responsavel = "{} (CPF {})".format(
@@ -123,7 +129,7 @@ class ControladorPacientes:
 
     def excluir_paciente(self) -> None:
         try:
-            if not self.__pacientes:
+            if not self.pacientes:
                 raise ListaVaziaException("paciente")
             if not self.lista_pacientes(continuar_operacao=True):
                 raise EntradaCancelada
@@ -135,10 +141,10 @@ class ControladorPacientes:
             if atendimentos.atendimentos_da_pessoa(paciente):
                 raise RegistroEmUsoException(
                     "Paciente", "possui atendimentos registrados")
-            if any(p.responsavel is paciente for p in self.__pacientes):
+            if any(p.responsavel is paciente for p in self.pacientes):
                 raise RegistroEmUsoException(
                     "Paciente", "e responsavel por outro paciente")
-            self.__pacientes.remove(paciente)
+            self.__paciente_dao.remove(paciente.cpf)
             self.__tela_paciente.mostra_mensagem("Paciente excluido!")
         except SistemaException as e:
             self.__tela_paciente.mostra_mensagem("ATENCAO: {}".format(e))

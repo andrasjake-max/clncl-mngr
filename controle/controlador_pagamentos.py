@@ -5,6 +5,7 @@ from entidade.pagamento import Pagamento
 from entidade.pagamento_dinheiro import PagamentoDinheiro
 from entidade.pagamento_pix import PagamentoPix
 from entidade.pagamento_cartao import PagamentoCartao, BANDEIRAS
+from persistencia.pagamento_dao import PagamentoDAO
 from exceptions.sistema_exception import SistemaException
 from exceptions.dado_invalido_exception import DadoInvalidoException
 from exceptions.registro_nao_encontrado_exception import \
@@ -21,28 +22,26 @@ if TYPE_CHECKING:
 class ControladorPagamentos:
 
     def __init__(self, controlador_sistema: "ControladorSistema") -> None:
-        self.__pagamentos = []
+        self.__pagamento_dao = PagamentoDAO()
         self.__tela_pagamento = TelaPagamento()
         self.__controlador_sistema = controlador_sistema
-        self.__proximo_codigo = 1
+        self.__proximo_codigo = 1 + max(
+            [pagamento.codigo for pagamento in self.pagamentos], default=0)
 
     @property
     def pagamentos(self) -> list[Pagamento]:
-        return list(self.__pagamentos)
+        return self.__pagamento_dao.get_all()
 
     def pega_pagamento_por_codigo(self, codigo: int) -> Pagamento | None:
-        for pagamento in self.__pagamentos:
-            if pagamento.codigo == codigo:
-                return pagamento
-        return None
+        return self.__pagamento_dao.get(codigo)
 
     def pagamentos_do_atendimento(
             self, atendimento: Atendimento) -> list[Pagamento]:
-        return [p for p in self.__pagamentos if p.atendimento is atendimento]
+        return [p for p in self.pagamentos if p.atendimento is atendimento]
 
     def total_pago(self, atendimento: Atendimento,
                    ignorar: Pagamento | None = None) -> float:
-        return sum(p.valor_pago for p in self.__pagamentos
+        return sum(p.valor_pago for p in self.pagamentos
                    if p.atendimento is atendimento and p is not ignorar)
 
     def valor_restante(self, atendimento: Atendimento,
@@ -50,8 +49,16 @@ class ControladorPagamentos:
         return round(atendimento.valor_total()
                      - self.total_pago(atendimento, ignorar), 2)
 
+    def reconecta_atendimentos(self) -> None:
+        atendimentos = self.__controlador_sistema.controlador_atendimentos
+        for pagamento in self.pagamentos:
+            atendimento = atendimentos.pega_atendimento_por_codigo(
+                pagamento.atendimento.codigo)
+            if atendimento is not None:
+                pagamento.atendimento = atendimento
+
     def __seleciona_pagamento(self) -> Pagamento:
-        if not self.__pagamentos:
+        if not self.pagamentos:
             raise ListaVaziaException("pagamento")
         if not self.lista_pagamentos(continuar_operacao=True):
             raise EntradaCancelada
@@ -115,7 +122,7 @@ class ControladorPagamentos:
             self.__valida_regras(atendimento, dados_pagamento)
             pagamento = self.__cria_pagamento(self.__proximo_codigo,
                                               atendimento, dados_pagamento)
-            self.__pagamentos.append(pagamento)
+            self.__pagamento_dao.add(pagamento)
             self.__proximo_codigo += 1
             self.__tela_pagamento.mostra_mensagem(
                 "Pagamento {} registrado! Restante: R$ {:.2f}".format(
@@ -133,8 +140,7 @@ class ControladorPagamentos:
             self.__valida_regras(atendimento, novos_dados, ignorar=pagamento)
             novo_pagamento = self.__cria_pagamento(pagamento.codigo,
                                                    atendimento, novos_dados)
-            indice = self.__pagamentos.index(pagamento)
-            self.__pagamentos[indice] = novo_pagamento
+            self.__pagamento_dao.update(novo_pagamento)
             self.__tela_pagamento.mostra_mensagem("Pagamento alterado!")
         except SistemaException as e:
             self.__tela_pagamento.mostra_mensagem("ATENCAO: {}".format(e))
@@ -142,10 +148,10 @@ class ControladorPagamentos:
     def lista_pagamentos(self,
                          continuar_operacao: bool = False) -> bool:
         try:
-            if not self.__pagamentos:
+            if not self.pagamentos:
                 raise ListaVaziaException("pagamento")
             dados_pagamentos = []
-            for pagamento in self.__pagamentos:
+            for pagamento in self.pagamentos:
                 dados_pagamentos.append({
                     "codigo": pagamento.codigo, "data": pagamento.data,
                     "atendimento": "{} ({})".format(
@@ -166,7 +172,7 @@ class ControladorPagamentos:
     def excluir_pagamento(self) -> None:
         try:
             pagamento = self.__seleciona_pagamento()
-            self.__pagamentos.remove(pagamento)
+            self.__pagamento_dao.remove(pagamento.codigo)
             self.__tela_pagamento.mostra_mensagem("Pagamento excluido!")
         except SistemaException as e:
             self.__tela_pagamento.mostra_mensagem("ATENCAO: {}".format(e))

@@ -86,6 +86,8 @@ class ControladorProcedimentos:
             procedimento = atendimento.incluir_procedimento(
                 dados_procedimento["descricao"], dados_procedimento["custo"],
                 profissional)
+            self.__controlador_sistema.controlador_atendimentos \
+                .salva_atendimento(atendimento)
             self.__tela_procedimento.mostra_mensagem(
                 "Procedimento {} registrado no atendimento {}!".format(
                     procedimento.codigo, atendimento.codigo))
@@ -103,6 +105,8 @@ class ControladorProcedimentos:
             procedimento.descricao = novos_dados["descricao"]
             procedimento.custo = novos_dados["custo"]
             procedimento.profissional = profissional
+            self.__controlador_sistema.controlador_atendimentos \
+                .salva_atendimento(atendimento)
             self.__tela_procedimento.mostra_mensagem("Procedimento alterado!")
         except SistemaException as e:
             self.__tela_procedimento.mostra_mensagem("ATENCAO: {}".format(e))
@@ -133,6 +137,8 @@ class ControladorProcedimentos:
             self.__valida_total(atendimento,
                                 atendimento.valor_total() - procedimento.custo)
             atendimento.excluir_procedimento(procedimento)
+            self.__controlador_sistema.controlador_atendimentos \
+                .salva_atendimento(atendimento)
             self.__tela_procedimento.mostra_mensagem("Procedimento excluido!")
         except SistemaException as e:
             self.__tela_procedimento.mostra_mensagem("ATENCAO: {}".format(e))
