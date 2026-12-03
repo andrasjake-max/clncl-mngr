@@ -27,29 +27,46 @@ class ControladorProcedimentos:
         return [(a, p) for a in atendimentos.atendimentos
                 for p in a.procedimentos]
 
-    def __seleciona_atendimento(self) -> Atendimento:
+    def __dados_procedimentos(self) -> list[dict]:
+        return [{"codigo_atendimento": atendimento.codigo,
+                 "codigo": procedimento.codigo,
+                 "descricao": procedimento.descricao,
+                 "custo": procedimento.custo,
+                 "profissional": procedimento.profissional.nome}
+                for atendimento, procedimento in self.todos_procedimentos()]
+
+    def __dados_profissionais(self, atendimento: Atendimento) -> list[dict]:
+        return [{"nome": p.nome, "cpf": p.cpf,
+                 "especialidade": p.especialidade}
+                for p in atendimento.clinica.profissionais]
+
+    def __seleciona_atendimento(self) -> Atendimento | None:
         atendimentos = self.__controlador_sistema.controlador_atendimentos
         if not atendimentos.atendimentos:
             raise ListaVaziaException("atendimento")
-        atendimentos.lista_atendimentos()
-        codigo = self.__tela_procedimento.seleciona_atendimento()
+        codigo = self.__tela_procedimento.seleciona_atendimento(
+            atendimentos.dados_atendimentos())
+        if codigo is None:
+            return None
         atendimento = atendimentos.pega_atendimento_por_codigo(codigo)
         if atendimento is None:
             raise RegistroNaoEncontradoException("Atendimento", codigo)
         return atendimento
 
-    def __seleciona_procedimento(self) -> tuple:
+    def __seleciona_procedimento(
+            self) -> tuple[Atendimento, Procedimento] | None:
         if not self.todos_procedimentos():
             raise ListaVaziaException("procedimento")
-        self.lista_procedimentos()
-        atendimentos = self.__controlador_sistema.controlador_atendimentos
-        codigo_atendimento = self.__tela_procedimento.seleciona_atendimento()
-        atendimento = atendimentos.pega_atendimento_por_codigo(
-            codigo_atendimento)
+        codigos = self.__tela_procedimento.seleciona_procedimento(
+            self.__dados_procedimentos())
+        if codigos is None:
+            return None
+        codigo_atendimento, codigo = codigos
+        atendimento = self.__controlador_sistema.controlador_atendimentos \
+            .pega_atendimento_por_codigo(codigo_atendimento)
         if atendimento is None:
             raise RegistroNaoEncontradoException("Atendimento",
                                                  codigo_atendimento)
-        codigo = self.__tela_procedimento.seleciona_procedimento()
         procedimento = atendimento.pega_procedimento_por_codigo(codigo)
         if procedimento is None:
             raise RegistroNaoEncontradoException("Procedimento", codigo)
@@ -76,13 +93,20 @@ class ControladorProcedimentos:
     def incluir_procedimento(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
+            if atendimento is None:
+                return
             dados_procedimento = \
-                self.__tela_procedimento.pega_dados_procedimento()
+                self.__tela_procedimento.pega_dados_procedimento(
+                    self.__dados_profissionais(atendimento))
+            if dados_procedimento is None:
+                return
             profissional = self.__pega_profissional(
                 atendimento, dados_procedimento["cpf_profissional"])
             procedimento = atendimento.incluir_procedimento(
                 dados_procedimento["descricao"], dados_procedimento["custo"],
                 profissional)
+            self.__controlador_sistema.controlador_atendimentos \
+                .salva_atendimento(atendimento)
             self.__tela_procedimento.mostra_mensagem(
                 "Procedimento {} registrado no atendimento {}!".format(
                     procedimento.codigo, atendimento.codigo))
@@ -91,8 +115,17 @@ class ControladorProcedimentos:
 
     def alterar_procedimento(self) -> None:
         try:
-            atendimento, procedimento = self.__seleciona_procedimento()
-            novos_dados = self.__tela_procedimento.pega_dados_procedimento()
+            selecionado = self.__seleciona_procedimento()
+            if selecionado is None:
+                return
+            atendimento, procedimento = selecionado
+            novos_dados = self.__tela_procedimento.pega_dados_procedimento(
+                self.__dados_profissionais(atendimento), {
+                    "descricao": procedimento.descricao,
+                    "custo": "{:.2f}".format(procedimento.custo),
+                    "cpf_profissional": procedimento.profissional.cpf})
+            if novos_dados is None:
+                return
             profissional = self.__pega_profissional(
                 atendimento, novos_dados["cpf_profissional"])
             self.__valida_total(atendimento, atendimento.valor_total()
@@ -100,31 +133,32 @@ class ControladorProcedimentos:
             procedimento.descricao = novos_dados["descricao"]
             procedimento.custo = novos_dados["custo"]
             procedimento.profissional = profissional
+            self.__controlador_sistema.controlador_atendimentos \
+                .salva_atendimento(atendimento)
             self.__tela_procedimento.mostra_mensagem("Procedimento alterado!")
         except SistemaException as e:
             self.__tela_procedimento.mostra_mensagem("ATENCAO: {}".format(e))
 
     def lista_procedimentos(self) -> None:
         try:
-            todos = self.todos_procedimentos()
-            if not todos:
+            if not self.todos_procedimentos():
                 raise ListaVaziaException("procedimento")
-            for atendimento, procedimento in todos:
-                self.__tela_procedimento.mostra_procedimento({
-                    "codigo_atendimento": atendimento.codigo,
-                    "codigo": procedimento.codigo,
-                    "descricao": procedimento.descricao,
-                    "custo": procedimento.custo,
-                    "profissional": procedimento.profissional.nome})
+            self.__tela_procedimento.mostra_procedimentos(
+                self.__dados_procedimentos())
         except ListaVaziaException as e:
             self.__tela_procedimento.mostra_mensagem(e)
 
     def excluir_procedimento(self) -> None:
         try:
-            atendimento, procedimento = self.__seleciona_procedimento()
+            selecionado = self.__seleciona_procedimento()
+            if selecionado is None:
+                return
+            atendimento, procedimento = selecionado
             self.__valida_total(atendimento,
                                 atendimento.valor_total() - procedimento.custo)
             atendimento.excluir_procedimento(procedimento)
+            self.__controlador_sistema.controlador_atendimentos \
+                .salva_atendimento(atendimento)
             self.__tela_procedimento.mostra_mensagem("Procedimento excluido!")
         except SistemaException as e:
             self.__tela_procedimento.mostra_mensagem("ATENCAO: {}".format(e))

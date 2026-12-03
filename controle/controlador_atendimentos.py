@@ -3,6 +3,7 @@ from limite.tela_atendimento import TelaAtendimento
 from entidade.atendimento import Atendimento
 from entidade.pessoa import Pessoa
 from entidade.clinica import Clinica
+from persistencia.atendimento_dao import AtendimentoDAO
 from exceptions.sistema_exception import SistemaException
 from exceptions.registro_nao_encontrado_exception import \
     RegistroNaoEncontradoException
@@ -24,40 +25,94 @@ if TYPE_CHECKING:
 class ControladorAtendimentos:
 
     def __init__(self, controlador_sistema: "ControladorSistema") -> None:
-        self.__atendimentos = []
+        self.__atendimento_dao = AtendimentoDAO()
         self.__tela_atendimento = TelaAtendimento()
         self.__controlador_sistema = controlador_sistema
-        self.__proximo_codigo = 1
+        self.__proximo_codigo = 1 + max(
+            [atendimento.codigo for atendimento in self.atendimentos],
+            default=0)
 
     @property
     def atendimentos(self) -> list[Atendimento]:
-        return list(self.__atendimentos)
+        return self.__atendimento_dao.get_all()
 
     def pega_atendimento_por_codigo(self, codigo: int) -> Atendimento | None:
-        for atendimento in self.__atendimentos:
-            if atendimento.codigo == codigo:
-                return atendimento
-        return None
+        return self.__atendimento_dao.get(codigo)
 
     def atendimentos_da_clinica(self, clinica: Clinica) -> list[Atendimento]:
-        return [a for a in self.__atendimentos if a.clinica is clinica]
+        return [a for a in self.atendimentos if a.clinica is clinica]
 
     def atendimentos_da_pessoa(self, pessoa: Pessoa) -> list[Atendimento]:
-        return [a for a in self.__atendimentos
+        return [a for a in self.atendimentos
                 if a.paciente is pessoa or a.profissional is pessoa
                 or any(p.profissional is pessoa for p in a.procedimentos)]
 
-    def __seleciona_atendimento(self) -> Atendimento:
-        if not self.__atendimentos:
+    def salva_atendimento(self, atendimento: Atendimento) -> None:
+        self.__atendimento_dao.update(atendimento)
+
+    def salva_atendimentos(self) -> None:
+        for atendimento in self.atendimentos:
+            self.__atendimento_dao.update(atendimento)
+
+    def reconecta_cadastros(self) -> None:
+        sistema = self.__controlador_sistema
+        profissionais = sistema.controlador_profissionais
+        for atendimento in self.atendimentos:
+            clinica = sistema.controlador_clinicas.pega_clinica_por_codigo(
+                atendimento.clinica.codigo)
+            if clinica is not None:
+                atendimento.clinica = clinica
+            paciente = sistema.controlador_pacientes.pega_paciente_por_cpf(
+                atendimento.paciente.cpf)
+            if paciente is not None:
+                atendimento.paciente = paciente
+            profissional = profissionais.pega_profissional_por_cpf(
+                atendimento.profissional.cpf)
+            if profissional is not None:
+                atendimento.profissional = profissional
+            tipo = sistema.controlador_tipos_atendimento \
+                .pega_tipo_por_codigo(atendimento.tipo.codigo)
+            if tipo is not None:
+                atendimento.tipo = tipo
+            for procedimento in atendimento.procedimentos:
+                profissional = profissionais.pega_profissional_por_cpf(
+                    procedimento.profissional.cpf)
+                if profissional is not None:
+                    procedimento.profissional = profissional
+
+    def dados_atendimentos(self) -> list[dict]:
+        pagamentos = self.__controlador_sistema.controlador_pagamentos
+        return [{"codigo": atendimento.codigo,
+                 "clinica": atendimento.clinica.nome,
+                 "paciente": "{} (CPF {})".format(
+                     atendimento.paciente.nome, atendimento.paciente.cpf),
+                 "profissional": "{} - {}".format(
+                     atendimento.profissional.nome,
+                     atendimento.profissional.especialidade),
+                 "tipo": atendimento.tipo.nome,
+                 "data": atendimento.data,
+                 "hora_inicio": atendimento.hora_inicio,
+                 "hora_fim": atendimento.hora_fim,
+                 "valor": atendimento.valor,
+                 "qtd_procedimentos": len(atendimento.procedimentos),
+                 "valor_total": atendimento.valor_total(),
+                 "valor_restante": pagamentos.valor_restante(atendimento)}
+                for atendimento in self.atendimentos]
+
+    def __seleciona_atendimento(self) -> Atendimento | None:
+        if not self.atendimentos:
             raise ListaVaziaException("atendimento")
-        self.lista_atendimentos()
-        codigo = self.__tela_atendimento.seleciona_atendimento()
+        codigo = self.__tela_atendimento.seleciona_atendimento(
+            self.dados_atendimentos())
+        if codigo is None:
+            return None
         atendimento = self.pega_atendimento_por_codigo(codigo)
         if atendimento is None:
             raise RegistroNaoEncontradoException("Atendimento", codigo)
         return atendimento
 
-    def __lista_cadastros(self) -> None:
+    def __pega_dados_atendimento(
+            self, dados_atuais: dict | None = None) -> dict | None:
         sistema = self.__controlador_sistema
         if not sistema.controlador_clinicas.clinicas:
             raise ListaVaziaException("clinica")
@@ -67,9 +122,13 @@ class ControladorAtendimentos:
             raise ListaVaziaException("profissional")
         if not sistema.controlador_tipos_atendimento.tipos:
             raise ListaVaziaException("tipo de atendimento")
-        sistema.controlador_clinicas.lista_clinicas()
-        sistema.controlador_pacientes.lista_pacientes()
-        sistema.controlador_tipos_atendimento.lista_tipos()
+        return self.__tela_atendimento.pega_dados_atendimento(
+            sistema.controlador_clinicas.dados_clinicas(),
+            [{"nome": p.nome, "cpf": p.cpf}
+             for p in sistema.controlador_pacientes.pacientes],
+            sistema.controlador_profissionais.dados_profissionais(),
+            sistema.controlador_tipos_atendimento.dados_tipos(),
+            dados_atuais)
 
     def __busca_cadastros(self, dados_atendimento: dict) -> dict:
         sistema = self.__controlador_sistema
@@ -117,7 +176,7 @@ class ControladorAtendimentos:
         if not clinica.possui_profissional(profissional):
             raise ProfissionalNaoVinculadoException(profissional.nome,
                                                     clinica.nome)
-        for outro in self.__atendimentos:
+        for outro in self.atendimentos:
             if outro is ignorar or not outro.conflita_com(data, inicio, fim):
                 continue
             if outro.profissional is profissional:
@@ -131,9 +190,9 @@ class ControladorAtendimentos:
 
     def incluir_atendimento(self) -> None:
         try:
-            self.__lista_cadastros()
-            dados_atendimento = \
-                self.__tela_atendimento.pega_dados_atendimento()
+            dados_atendimento = self.__pega_dados_atendimento()
+            if dados_atendimento is None:
+                return
             cadastros = self.__busca_cadastros(dados_atendimento)
             self.__valida_regras(cadastros, dados_atendimento)
             atendimento = Atendimento(
@@ -142,7 +201,7 @@ class ControladorAtendimentos:
                 cadastros["tipo"], dados_atendimento["data"],
                 dados_atendimento["hora_inicio"],
                 dados_atendimento["hora_fim"], dados_atendimento["valor"])
-            self.__atendimentos.append(atendimento)
+            self.__atendimento_dao.add(atendimento)
             self.__proximo_codigo += 1
             self.__tela_atendimento.mostra_mensagem(
                 "Atendimento agendado com codigo {}!".format(
@@ -153,8 +212,19 @@ class ControladorAtendimentos:
     def alterar_atendimento(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
-            self.__lista_cadastros()
-            novos_dados = self.__tela_atendimento.pega_dados_atendimento()
+            if atendimento is None:
+                return
+            novos_dados = self.__pega_dados_atendimento({
+                "codigo_clinica": atendimento.clinica.codigo,
+                "cpf_paciente": atendimento.paciente.cpf,
+                "cpf_profissional": atendimento.profissional.cpf,
+                "codigo_tipo": atendimento.tipo.codigo,
+                "data": atendimento.data,
+                "hora_inicio": atendimento.hora_inicio,
+                "hora_fim": atendimento.hora_fim,
+                "valor": "{:.2f}".format(atendimento.valor)})
+            if novos_dados is None:
+                return
             cadastros = self.__busca_cadastros(novos_dados)
             self.__valida_regras(cadastros, novos_dados, ignorar=atendimento)
             pagamentos = self.__controlador_sistema.controlador_pagamentos \
@@ -176,43 +246,30 @@ class ControladorAtendimentos:
             atendimento.paciente = cadastros["paciente"]
             atendimento.profissional = cadastros["profissional"]
             atendimento.tipo = cadastros["tipo"]
+            self.__atendimento_dao.update(atendimento)
             self.__tela_atendimento.mostra_mensagem("Atendimento alterado!")
         except SistemaException as e:
             self.__tela_atendimento.mostra_mensagem("ATENCAO: {}".format(e))
 
     def lista_atendimentos(self) -> None:
         try:
-            if not self.__atendimentos:
+            if not self.atendimentos:
                 raise ListaVaziaException("atendimento")
-            pagamentos = self.__controlador_sistema.controlador_pagamentos
-            for atendimento in self.__atendimentos:
-                self.__tela_atendimento.mostra_atendimento({
-                    "codigo": atendimento.codigo,
-                    "clinica": atendimento.clinica.nome,
-                    "paciente": "{} (CPF {})".format(
-                        atendimento.paciente.nome, atendimento.paciente.cpf),
-                    "profissional": "{} - {}".format(
-                        atendimento.profissional.nome,
-                        atendimento.profissional.especialidade),
-                    "tipo": atendimento.tipo.nome,
-                    "data": atendimento.data,
-                    "hora_inicio": atendimento.hora_inicio,
-                    "hora_fim": atendimento.hora_fim,
-                    "valor": atendimento.valor,
-                    "qtd_procedimentos": len(atendimento.procedimentos),
-                    "valor_total": atendimento.valor_total(),
-                    "valor_restante": pagamentos.valor_restante(atendimento)})
+            self.__tela_atendimento.mostra_atendimentos(
+                self.dados_atendimentos())
         except ListaVaziaException as e:
             self.__tela_atendimento.mostra_mensagem(e)
 
     def excluir_atendimento(self) -> None:
         try:
             atendimento = self.__seleciona_atendimento()
+            if atendimento is None:
+                return
             pagamentos = self.__controlador_sistema.controlador_pagamentos
             if pagamentos.pagamentos_do_atendimento(atendimento):
                 raise RegistroEmUsoException(
                     "Atendimento", "possui pagamentos registrados")
-            self.__atendimentos.remove(atendimento)
+            self.__atendimento_dao.remove(atendimento.codigo)
             self.__tela_atendimento.mostra_mensagem(
                 "Atendimento e seus procedimentos excluidos!")
         except SistemaException as e:

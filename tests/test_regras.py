@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 from contextlib import ExitStack
 from datetime import date, time
@@ -26,6 +28,11 @@ class TestRegras(unittest.TestCase):
         silencia_tela = patch("builtins.print")
         silencia_tela.start()
         self.addCleanup(silencia_tela.stop)
+        pasta_dados = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta_dados.cleanup)
+        pasta_original = os.getcwd()
+        self.addCleanup(os.chdir, pasta_original)
+        os.chdir(pasta_dados.name)
         self.sistema = ControladorSistema()
         self.executa(TelaClinica, self.sistema.controlador_clinicas
                      .incluir_clinica, pega_dados_clinica={
@@ -159,6 +166,53 @@ class TestRegras(unittest.TestCase):
                          "descricao": "Raio-X", "custo": 50.0,
                          "cpf_profissional": CPF_PROFISSIONAL})
         self.assertEqual(self.restante(), 150.0)
+
+    def test_registros_sao_recuperados_do_arquivo(self) -> None:
+        self.agenda(valor=100.0)
+        self.executa(TelaProcedimento, self.sistema.controlador_procedimentos
+                     .incluir_procedimento, seleciona_atendimento=1,
+                     pega_dados_procedimento={
+                         "descricao": "Raio-X", "custo": 50.0,
+                         "cpf_profissional": CPF_PROFISSIONAL})
+        self.paga(30.0)
+        self.sistema = ControladorSistema()
+        self.assertEqual(len(self.sistema.controlador_pacientes.pacientes), 3)
+        self.assertEqual(len(self.sistema.controlador_clinicas.clinicas), 1)
+        self.assertEqual(len(self.atendimentos()), 1)
+        self.assertEqual(len(self.atendimento().procedimentos), 1)
+        self.assertEqual(self.restante(), 120.0)
+
+    def test_referencias_sao_religadas_ao_recuperar(self) -> None:
+        self.agenda(cpf_paciente=CPF_MENOR_ACOMPANHADO)
+        self.paga(10.0)
+        self.sistema = ControladorSistema()
+        pacientes = self.sistema.controlador_pacientes
+        profissional = self.sistema.controlador_profissionais \
+            .pega_profissional_por_cpf(CPF_PROFISSIONAL)
+        atendimento = self.atendimento()
+        self.assertIs(atendimento.paciente, pacientes.pega_paciente_por_cpf(
+            CPF_MENOR_ACOMPANHADO))
+        self.assertIs(atendimento.paciente.responsavel,
+                      pacientes.pega_paciente_por_cpf(CPF_ADULTO))
+        self.assertIs(atendimento.profissional, profissional)
+        self.assertTrue(atendimento.clinica.possui_profissional(profissional))
+        self.assertIs(self.sistema.controlador_pagamentos.pagamentos[0]
+                      .atendimento, atendimento)
+
+    def test_codigo_continua_apos_recuperar(self) -> None:
+        self.agenda()
+        self.sistema = ControladorSistema()
+        self.agenda(inicio=time(11, 0), fim=time(11, 30))
+        self.assertEqual([a.codigo for a in self.atendimentos()], [1, 2])
+
+    def test_exclusao_e_gravada_no_arquivo(self) -> None:
+        mensagens = self.executa(
+            TelaPaciente, self.sistema.controlador_pacientes.excluir_paciente,
+            seleciona_paciente=CPF_MENOR)
+        self.assertIn("excluido", mensagens[-1])
+        self.sistema = ControladorSistema()
+        self.assertIsNone(self.sistema.controlador_pacientes
+                          .pega_paciente_por_cpf(CPF_MENOR))
 
 
 if __name__ == "__main__":

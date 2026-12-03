@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from limite.tela_paciente import TelaPaciente
 from entidade.paciente import Paciente, calcula_idade, \
     IDADE_MINIMA_INDEPENDENTE
+from persistencia.paciente_dao import PacienteDAO
 from exceptions.sistema_exception import SistemaException
 from exceptions.dado_invalido_exception import DadoInvalidoException
 from exceptions.registro_repetido_exception import RegistroRepetidoException
@@ -18,26 +19,54 @@ if TYPE_CHECKING:
 class ControladorPacientes:
 
     def __init__(self, controlador_sistema: "ControladorSistema") -> None:
-        self.__pacientes = []
+        self.__paciente_dao = PacienteDAO()
         self.__tela_paciente = TelaPaciente()
         self.__controlador_sistema = controlador_sistema
 
     @property
     def pacientes(self) -> list[Paciente]:
-        return list(self.__pacientes)
+        return self.__paciente_dao.get_all()
 
     def pega_paciente_por_cpf(self, cpf: str) -> Paciente | None:
-        for paciente in self.__pacientes:
-            if paciente.cpf == cpf:
-                return paciente
-        return None
+        return self.__paciente_dao.get(cpf)
+
+    def __dados_pacientes(self) -> list[dict]:
+        dados_pacientes = []
+        for paciente in self.pacientes:
+            responsavel = "-"
+            if paciente.responsavel is not None:
+                responsavel = "{} (CPF {})".format(
+                    paciente.responsavel.nome, paciente.responsavel.cpf)
+            dados_pacientes.append({
+                "nome": paciente.nome, "cpf": paciente.cpf,
+                "celular": paciente.celular,
+                "data_nascimento": paciente.data_nascimento,
+                "idade": paciente.idade_em(date.today()),
+                "responsavel": responsavel})
+        return dados_pacientes
+
+    def __seleciona_paciente(self) -> Paciente | None:
+        if not self.pacientes:
+            raise ListaVaziaException("paciente")
+        cpf_paciente = self.__tela_paciente.seleciona_paciente(
+            self.__dados_pacientes())
+        if cpf_paciente is None:
+            return None
+        paciente = self.pega_paciente_por_cpf(cpf_paciente)
+        if paciente is None:
+            raise RegistroNaoEncontradoException("Paciente", cpf_paciente)
+        return paciente
 
     def __pega_responsavel(self, dados_paciente: dict) -> Paciente | None:
         idade = calcula_idade(dados_paciente["data_nascimento"],
                               date.today())
         if idade >= IDADE_MINIMA_INDEPENDENTE:
             return None
-        cpf_responsavel = self.__tela_paciente.pega_cpf_responsavel()
+        responsaveis = [{"nome": p.nome, "cpf": p.cpf}
+                        for p in self.pacientes
+                        if p.eh_maior_de_idade(date.today())]
+        cpf_responsavel = self.__tela_paciente.pega_cpf_responsavel(
+            responsaveis)
         if cpf_responsavel is None:
             return None
         if cpf_responsavel == dados_paciente["cpf"]:
@@ -54,6 +83,8 @@ class ControladorPacientes:
 
     def incluir_paciente(self) -> None:
         dados_paciente = self.__tela_paciente.pega_dados_paciente()
+        if dados_paciente is None:
+            return
         try:
             if self.pega_paciente_por_cpf(dados_paciente["cpf"]) is not None:
                 raise RegistroRepetidoException("Paciente",
@@ -64,21 +95,22 @@ class ControladorPacientes:
                                 dados_paciente["cpf"],
                                 dados_paciente["data_nascimento"],
                                 responsavel)
-            self.__pacientes.append(paciente)
+            self.__paciente_dao.add(paciente)
             self.__tela_paciente.mostra_mensagem("Paciente cadastrado!")
         except SistemaException as e:
             self.__tela_paciente.mostra_mensagem("ATENCAO: {}".format(e))
 
     def alterar_paciente(self) -> None:
         try:
-            if not self.__pacientes:
-                raise ListaVaziaException("paciente")
-            self.lista_pacientes()
-            cpf_paciente = self.__tela_paciente.seleciona_paciente()
-            paciente = self.pega_paciente_por_cpf(cpf_paciente)
+            paciente = self.__seleciona_paciente()
             if paciente is None:
-                raise RegistroNaoEncontradoException("Paciente", cpf_paciente)
-            novos_dados_paciente = self.__tela_paciente.pega_dados_paciente()
+                return
+            novos_dados_paciente = self.__tela_paciente.pega_dados_paciente({
+                "nome": paciente.nome, "celular": paciente.celular,
+                "cpf": paciente.cpf,
+                "data_nascimento": paciente.data_nascimento})
+            if novos_dados_paciente is None:
+                return
             outro = self.pega_paciente_por_cpf(novos_dados_paciente["cpf"])
             if outro is not None and outro is not paciente:
                 raise RegistroRepetidoException("Paciente",
@@ -87,50 +119,44 @@ class ControladorPacientes:
             if responsavel is paciente:
                 raise DadoInvalidoException(
                     "responsavel", "paciente nao pode ser responsavel por si")
+            cpf_anterior = paciente.cpf
             paciente.data_nascimento = novos_dados_paciente["data_nascimento"]
             paciente.responsavel = responsavel
             paciente.nome = novos_dados_paciente["nome"]
             paciente.celular = novos_dados_paciente["celular"]
             paciente.cpf = novos_dados_paciente["cpf"]
+            if paciente.cpf != cpf_anterior:
+                self.__paciente_dao.remove(cpf_anterior)
+                self.__paciente_dao.add(paciente)
+            else:
+                self.__paciente_dao.update(paciente)
+            self.__controlador_sistema.controlador_atendimentos \
+                .salva_atendimentos()
             self.__tela_paciente.mostra_mensagem("Paciente alterado!")
         except SistemaException as e:
             self.__tela_paciente.mostra_mensagem("ATENCAO: {}".format(e))
 
     def lista_pacientes(self) -> None:
         try:
-            if not self.__pacientes:
+            if not self.pacientes:
                 raise ListaVaziaException("paciente")
-            for paciente in self.__pacientes:
-                responsavel = "-"
-                if paciente.responsavel is not None:
-                    responsavel = "{} (CPF {})".format(
-                        paciente.responsavel.nome, paciente.responsavel.cpf)
-                self.__tela_paciente.mostra_paciente({
-                    "nome": paciente.nome, "cpf": paciente.cpf,
-                    "celular": paciente.celular,
-                    "data_nascimento": paciente.data_nascimento,
-                    "idade": paciente.idade_em(date.today()),
-                    "responsavel": responsavel})
+            self.__tela_paciente.mostra_pacientes(self.__dados_pacientes())
         except ListaVaziaException as e:
             self.__tela_paciente.mostra_mensagem(e)
 
     def excluir_paciente(self) -> None:
         try:
-            if not self.__pacientes:
-                raise ListaVaziaException("paciente")
-            self.lista_pacientes()
-            cpf_paciente = self.__tela_paciente.seleciona_paciente()
-            paciente = self.pega_paciente_por_cpf(cpf_paciente)
+            paciente = self.__seleciona_paciente()
             if paciente is None:
-                raise RegistroNaoEncontradoException("Paciente", cpf_paciente)
+                return
             atendimentos = self.__controlador_sistema.controlador_atendimentos
             if atendimentos.atendimentos_da_pessoa(paciente):
                 raise RegistroEmUsoException(
                     "Paciente", "possui atendimentos registrados")
-            if any(p.responsavel is paciente for p in self.__pacientes):
+            if any(p.responsavel is paciente for p in self.pacientes):
                 raise RegistroEmUsoException(
                     "Paciente", "e responsavel por outro paciente")
-            self.__pacientes.remove(paciente)
+            self.__paciente_dao.remove(paciente.cpf)
             self.__tela_paciente.mostra_mensagem("Paciente excluido!")
         except SistemaException as e:
             self.__tela_paciente.mostra_mensagem("ATENCAO: {}".format(e))
