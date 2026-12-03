@@ -1,0 +1,47 @@
+classDiagram
+  direction TB
+  class ConflitoHorarioException {
+    +«create» ConflitoHorarioException(nome: str, data: date, inicio: time, fim: time)
+  }
+  class DadoInvalidoException {
+    +«create» DadoInvalidoException(campo: str, motivo: str)
+  }
+  class EntradaCancelada {
+  }
+  class HorarioInvalidoException {
+    +«create» HorarioInvalidoException(motivo: str)
+  }
+  class ListaVaziaException {
+    +«create» ListaVaziaException(entidade: str)
+  }
+  class PacienteMenorIdadeException {
+    +«create» PacienteMenorIdadeException(nome: str, idade: int)
+  }
+  class PagamentoInvalidoException {
+    +«create» PagamentoInvalidoException(motivo: str)
+  }
+  class ProfissionalNaoVinculadoException {
+    +«create» ProfissionalNaoVinculadoException(nome_profissional: str, nome_clinica: str)
+  }
+  class RegistroEmUsoException {
+    +«create» RegistroEmUsoException(entidade: str, motivo: str)
+  }
+  class RegistroNaoEncontradoException {
+    +«create» RegistroNaoEncontradoException(entidade: str, chave: int | str)
+  }
+  class RegistroRepetidoException {
+    +«create» RegistroRepetidoException(entidade: str, chave: int | str)
+  }
+  class SistemaException {
+    +«create» SistemaException(mensagem: str)
+  }
+  SistemaException <|-- ConflitoHorarioException
+  SistemaException <|-- DadoInvalidoException
+  SistemaException <|-- HorarioInvalidoException
+  SistemaException <|-- ListaVaziaException
+  SistemaException <|-- PacienteMenorIdadeException
+  SistemaException <|-- PagamentoInvalidoException
+  SistemaException <|-- ProfissionalNaoVinculadoException
+  SistemaException <|-- RegistroEmUsoException
+  SistemaException <|-- RegistroNaoEncontradoException
+  SistemaException <|-- RegistroRepetidoException

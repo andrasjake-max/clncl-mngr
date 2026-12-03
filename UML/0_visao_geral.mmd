@@ -1,0 +1,141 @@
+classDiagram
+  direction TB
+  class ControladorAtendimentos {
+  }
+  class ControladorClinicas {
+  }
+  class ControladorPacientes {
+  }
+  class ControladorPagamentos {
+  }
+  class ControladorProcedimentos {
+  }
+  class ControladorProfissionais {
+  }
+  class ControladorRelatorios {
+  }
+  class ControladorSistema {
+  }
+  class ControladorTiposAtendimento {
+  }
+  class TelaAbstrata {
+    <<abstract>>
+  }
+  class TelaAtendimento {
+  }
+  class TelaClinica {
+  }
+  class TelaPaciente {
+  }
+  class TelaPagamento {
+  }
+  class TelaProcedimento {
+  }
+  class TelaProfissional {
+  }
+  class TelaRelatorio {
+  }
+  class TelaSistema {
+  }
+  class TelaTipoAtendimento {
+  }
+  class AtendimentoDAO {
+  }
+  class ClinicaDAO {
+  }
+  class DAO {
+    <<abstract>>
+  }
+  class PacienteDAO {
+  }
+  class PagamentoDAO {
+  }
+  class ProfissionalDAO {
+  }
+  class TipoAtendimentoDAO {
+  }
+  class Pessoa {
+    <<abstract>>
+  }
+  class Paciente {
+  }
+  class ProfissionalSaude {
+  }
+  class Clinica {
+  }
+  class TipoAtendimento {
+  }
+  class Atendimento {
+  }
+  class Procedimento {
+  }
+  class Pagamento {
+    <<abstract>>
+  }
+  class PagamentoDinheiro {
+  }
+  class PagamentoPix {
+  }
+  class PagamentoCartao {
+  }
+  TelaAbstrata <|-- TelaAtendimento
+  TelaAbstrata <|-- TelaClinica
+  TelaAbstrata <|-- TelaPaciente
+  TelaAbstrata <|-- TelaPagamento
+  TelaAbstrata <|-- TelaProcedimento
+  TelaAbstrata <|-- TelaProfissional
+  TelaAbstrata <|-- TelaRelatorio
+  TelaAbstrata <|-- TelaSistema
+  TelaAbstrata <|-- TelaTipoAtendimento
+  DAO <|-- AtendimentoDAO
+  DAO <|-- ClinicaDAO
+  DAO <|-- PacienteDAO
+  DAO <|-- PagamentoDAO
+  DAO <|-- ProfissionalDAO
+  DAO <|-- TipoAtendimentoDAO
+  Pessoa <|-- Paciente
+  Pessoa <|-- ProfissionalSaude
+  Pagamento <|-- PagamentoDinheiro
+  Pagamento <|-- PagamentoPix
+  Pagamento <|-- PagamentoCartao
+  ControladorSistema "1" *--> "1" TelaSistema
+  ControladorPacientes "1" *--> "1" TelaPaciente
+  ControladorPacientes "1" *--> "1" PacienteDAO
+  PacienteDAO "1" o--> "0..*" Paciente
+  ControladorProfissionais "1" *--> "1" TelaProfissional
+  ControladorProfissionais "1" *--> "1" ProfissionalDAO
+  ProfissionalDAO "1" o--> "0..*" ProfissionalSaude
+  ControladorClinicas "1" *--> "1" TelaClinica
+  ControladorClinicas "1" *--> "1" ClinicaDAO
+  ClinicaDAO "1" o--> "0..*" Clinica
+  ControladorTiposAtendimento "1" *--> "1" TelaTipoAtendimento
+  ControladorTiposAtendimento "1" *--> "1" TipoAtendimentoDAO
+  TipoAtendimentoDAO "1" o--> "0..*" TipoAtendimento
+  ControladorAtendimentos "1" *--> "1" TelaAtendimento
+  ControladorAtendimentos "1" *--> "1" AtendimentoDAO
+  AtendimentoDAO "1" o--> "0..*" Atendimento
+  ControladorProcedimentos "1" *--> "1" TelaProcedimento
+  ControladorPagamentos "1" *--> "1" TelaPagamento
+  ControladorPagamentos "1" *--> "1" PagamentoDAO
+  PagamentoDAO "1" o--> "0..*" Pagamento
+  ControladorRelatorios "1" *--> "1" TelaRelatorio
+  ControladorSistema "1" *--> "1" ControladorPacientes
+  ControladorSistema "1" *--> "1" ControladorProfissionais
+  ControladorSistema "1" *--> "1" ControladorClinicas
+  ControladorSistema "1" *--> "1" ControladorTiposAtendimento
+  ControladorSistema "1" *--> "1" ControladorAtendimentos
+  ControladorSistema "1" *--> "1" ControladorProcedimentos
+  ControladorSistema "1" *--> "1" ControladorPagamentos
+  ControladorSistema "1" *--> "1" ControladorRelatorios
+  ControladorProcedimentos ..> Procedimento
+  ControladorProcedimentos ..> ControladorAtendimentos
+  ControladorRelatorios ..> ControladorAtendimentos
+  Paciente "0..*" --> "0..1" Paciente : responsavel
+  Clinica "0..*" o-- "0..*" ProfissionalSaude : profissionais
+  Atendimento "0..*" --> "1" Clinica : clinica
+  Atendimento "0..*" --> "1" Paciente : paciente
+  Atendimento "0..*" --> "1" ProfissionalSaude : profissional
+  Atendimento "0..*" --> "1" TipoAtendimento : tipo
+  Atendimento "1" *-- "0..*" Procedimento : procedimentos
+  Procedimento "0..*" --> "1" ProfissionalSaude : profissional
+  Pagamento "0..*" --> "1" Atendimento : atendimento
