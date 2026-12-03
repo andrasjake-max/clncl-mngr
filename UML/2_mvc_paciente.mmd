@@ -1,0 +1,153 @@
+classDiagram
+  direction TB
+  class ControladorSistema {
+    -instance: ControladorSistema$
+    -controlador_pacientes: ControladorPacientes
+    -controlador_profissionais: ControladorProfissionais
+    -controlador_clinicas: ControladorClinicas
+    -controlador_tipos_atendimento: ControladorTiposAtendimento
+    -controlador_atendimentos: ControladorAtendimentos
+    -controlador_procedimentos: ControladorProcedimentos
+    -controlador_pagamentos: ControladorPagamentos
+    -controlador_relatorios: ControladorRelatorios
+    -tela_sistema: TelaSistema
+    +«create» __new__()$ ControladorSistema
+    +«create» ControladorSistema()
+    +«get» controlador_pacientes() ControladorPacientes
+    +«get» controlador_profissionais() ControladorProfissionais
+    +«get» controlador_clinicas() ControladorClinicas
+    +«get» controlador_tipos_atendimento() ControladorTiposAtendimento
+    +«get» controlador_atendimentos() ControladorAtendimentos
+    +«get» controlador_procedimentos() ControladorProcedimentos
+    +«get» controlador_pagamentos() ControladorPagamentos
+    +«get» controlador_relatorios() ControladorRelatorios
+    -reconecta_registros()
+    +inicializa_sistema()
+    +cadastra_pacientes()
+    +cadastra_profissionais()
+    +cadastra_clinicas()
+    +cadastra_tipos_atendimento()
+    +registra_atendimentos()
+    +registra_procedimentos()
+    +registra_pagamentos()
+    +emite_relatorios()
+    +encerra_sistema()
+    +abre_tela()
+  }
+  class ControladorPacientes {
+    -paciente_dao: PacienteDAO
+    -tela_paciente: TelaPaciente
+    -controlador_sistema: ControladorSistema
+    +«create» ControladorPacientes(controlador_sistema: ControladorSistema)
+    +«get» pacientes() list[Paciente]
+    +pega_paciente_por_cpf(cpf: str) Paciente | None
+    -dados_pacientes() list[dict]
+    -seleciona_paciente() Paciente | None
+    -pega_responsavel(dados_paciente: dict) Paciente | None
+    +incluir_paciente()
+    +alterar_paciente()
+    +lista_pacientes()
+    +excluir_paciente()
+    +retornar()
+    +abre_tela()
+  }
+  class TelaAbstrata {
+    <<abstract>>
+    -window: sg.Window
+    +«create» TelaAbstrata()
+    +init_components()*
+    +define_janela(layout: list)
+    +open() tuple
+    +close()
+    +tela_opcoes() int
+    +monta_menu(titulo: str, opcoes: dict[int, str])
+    +mostra_mensagem(msg: str)
+    +monta_tabela(cabecalho: list[str], linhas: list[list]) sg.Table
+    +mostra_tabela(titulo: str, cabecalho: list[str], linhas: list[list])
+    +seleciona_linha(titulo: str, cabecalho: list[str], linhas: list[list]) int | None
+    +le_formulario(titulo: str, campos: list, converte: Callable[[dict], dict]) dict | None
+    +linha_campo(rotulo: str, *elementos: sg.Element) list
+    +linha_data(rotulo: str, chave: str, data: date | None) list
+    +linha_hora(rotulo: str, chave: str, hora: time | None) list
+    +linha_opcoes(rotulo: str, chave: str, opcoes: list[str], atual: str) list
+    +le_texto(valor: str, campo: str, obrigatorio: bool) str
+    +le_digitos(valor: str, campo: str, tamanhos: tuple) str
+    +le_cpf(valor: str, campo: str) str
+    +le_data(valor: str, campo: str) date
+    +le_hora(valor: str, campo: str) time
+    +le_valor(valor: str, campo: str, minimo: float) float
+    +le_opcao(valor: str, campo: str, opcoes: list[str], chaves: list) int | str
+    +formata_data(data: date) str
+    +formata_hora(hora: time) str
+    +formata_valor(valor: float) str
+  }
+  class TelaSistema {
+    +init_components()
+  }
+  class TelaPaciente {
+    +init_components()
+    +pega_dados_paciente(dados_atuais: dict | None) dict | None
+    -converte_dados(values: dict) dict
+    +pega_cpf_responsavel(responsaveis: list[dict]) str | None
+    -monta_linhas(pacientes: list[dict]) list[list]
+    +mostra_pacientes(pacientes: list[dict])
+    +seleciona_paciente(pacientes: list[dict]) str | None
+  }
+  class DAO {
+    <<abstract>>
+    -datasource: str
+    -cache: dict
+    +«create» DAO(datasource: str)
+    -dump()
+    -load()
+    +add(key: int | str, obj: object)
+    +update(key: int | str, obj: object)
+    +get(key: int | str) object | None
+    +remove(key: int | str)
+    +get_all() list
+  }
+  class PacienteDAO {
+    +«create» PacienteDAO()
+    +add(paciente: Paciente)
+    +update(paciente: Paciente)
+    +get(key: str) Paciente | None
+    +remove(key: str)
+  }
+  class Pessoa {
+    <<abstract>>
+    -nome: str
+    -celular: str
+    -cpf: str
+    +«create» Pessoa(nome: str, celular: str, cpf: str)
+    +«get» nome() str
+    +«set» nome(nome: str)
+    +«get» celular() str
+    +«set» celular(celular: str)
+    +«get» cpf() str
+    +«set» cpf(cpf: str)
+    +tipo()* str
+  }
+  class Paciente {
+    -data_nascimento: date
+    -responsavel: Paciente | None
+    +«create» Paciente(nome: str, celular: str, cpf: str, data_nascimento: date, responsavel: Paciente | None)
+    +«get» data_nascimento() date
+    +«set» data_nascimento(data_nascimento: date)
+    +«get» responsavel() Paciente | None
+    +«set» responsavel(responsavel: Paciente | None)
+    +idade_em(data: date) int
+    +eh_maior_de_idade(data: date) bool
+    +pode_ser_atendido_em(data: date) bool
+    +tipo() str
+  }
+  TelaAbstrata <|-- TelaSistema
+  TelaAbstrata <|-- TelaPaciente
+  DAO <|-- PacienteDAO
+  Pessoa <|-- Paciente
+  ControladorSistema "1" *--> "1" ControladorPacientes : controlador_pacientes
+  ControladorSistema "1" *--> "1" TelaSistema : tela_sistema
+  ControladorPacientes "1" *--> "1" TelaPaciente : tela_paciente
+  ControladorPacientes "1" *--> "1" PacienteDAO : paciente_dao
+  PacienteDAO "1" o--> "0..*" Paciente : cache
+  ControladorPacientes ..> Paciente : cria e altera
+  Paciente "0..*" --> "0..1" Paciente : responsavel

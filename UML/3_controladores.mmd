@@ -1,0 +1,241 @@
+classDiagram
+  direction TB
+  class ControladorAtendimentos {
+    -atendimento_dao: AtendimentoDAO
+    -tela_atendimento: TelaAtendimento
+    -controlador_sistema: ControladorSistema
+    -proximo_codigo: int
+    +«create» ControladorAtendimentos(controlador_sistema: ControladorSistema)
+    +«get» atendimentos() list[Atendimento]
+    +pega_atendimento_por_codigo(codigo: int) Atendimento | None
+    +atendimentos_da_clinica(clinica: Clinica) list[Atendimento]
+    +atendimentos_da_pessoa(pessoa: Pessoa) list[Atendimento]
+    +salva_atendimento(atendimento: Atendimento)
+    +salva_atendimentos()
+    +reconecta_cadastros()
+    +dados_atendimentos() list[dict]
+    -seleciona_atendimento() Atendimento | None
+    -pega_dados_atendimento(dados_atuais: dict | None) dict | None
+    -busca_cadastros(dados_atendimento: dict) dict
+    -valida_regras(cadastros: dict, dados_atendimento: dict, ignorar: Atendimento | None)
+    +incluir_atendimento()
+    +alterar_atendimento()
+    +lista_atendimentos()
+    +excluir_atendimento()
+    +retornar()
+    +abre_tela()
+  }
+  class ControladorClinicas {
+    -clinica_dao: ClinicaDAO
+    -tela_clinica: TelaClinica
+    -controlador_sistema: ControladorSistema
+    -proximo_codigo: int
+    +«create» ControladorClinicas(controlador_sistema: ControladorSistema)
+    +«get» clinicas() list[Clinica]
+    +pega_clinica_por_codigo(codigo: int) Clinica | None
+    +salva_clinicas()
+    +reconecta_profissionais()
+    +dados_clinicas() list[dict]
+    -seleciona_clinica() Clinica | None
+    -seleciona_profissional(candidatos: list[ProfissionalSaude]) ProfissionalSaude | None
+    +incluir_clinica()
+    +alterar_clinica()
+    +lista_clinicas()
+    +excluir_clinica()
+    +vincular_profissional()
+    +desvincular_profissional()
+    +retornar()
+    +abre_tela()
+  }
+  class ControladorPacientes {
+    -paciente_dao: PacienteDAO
+    -tela_paciente: TelaPaciente
+    -controlador_sistema: ControladorSistema
+    +«create» ControladorPacientes(controlador_sistema: ControladorSistema)
+    +«get» pacientes() list[Paciente]
+    +pega_paciente_por_cpf(cpf: str) Paciente | None
+    -dados_pacientes() list[dict]
+    -seleciona_paciente() Paciente | None
+    -pega_responsavel(dados_paciente: dict) Paciente | None
+    +incluir_paciente()
+    +alterar_paciente()
+    +lista_pacientes()
+    +excluir_paciente()
+    +retornar()
+    +abre_tela()
+  }
+  class ControladorPagamentos {
+    -pagamento_dao: PagamentoDAO
+    -tela_pagamento: TelaPagamento
+    -controlador_sistema: ControladorSistema
+    -proximo_codigo: int
+    +«create» ControladorPagamentos(controlador_sistema: ControladorSistema)
+    +«get» pagamentos() list[Pagamento]
+    +pega_pagamento_por_codigo(codigo: int) Pagamento | None
+    +pagamentos_do_atendimento(atendimento: Atendimento) list[Pagamento]
+    +total_pago(atendimento: Atendimento, ignorar: Pagamento | None) float
+    +valor_restante(atendimento: Atendimento, ignorar: Pagamento | None) float
+    +reconecta_atendimentos()
+    -dados_pagamentos() list[dict]
+    -dados_atuais(pagamento: Pagamento) dict
+    -seleciona_pagamento() Pagamento | None
+    -pega_atendimento(codigo: int) Atendimento
+    -cria_pagamento(codigo: int, atendimento: Atendimento, dados_pagamento: dict) Pagamento
+    -valida_regras(atendimento: Atendimento, dados_pagamento: dict, ignorar: Pagamento | None)
+    +incluir_pagamento()
+    +alterar_pagamento()
+    +lista_pagamentos()
+    +excluir_pagamento()
+    +retornar()
+    +abre_tela()
+  }
+  class ControladorProcedimentos {
+    -tela_procedimento: TelaProcedimento
+    -controlador_sistema: ControladorSistema
+    +«create» ControladorProcedimentos(controlador_sistema: ControladorSistema)
+    +todos_procedimentos() list[tuple[Atendimento, Procedimento]]
+    -dados_procedimentos() list[dict]
+    -dados_profissionais(atendimento: Atendimento) list[dict]
+    -seleciona_atendimento() Atendimento | None
+    -seleciona_procedimento() tuple[Atendimento, Procedimento] | None
+    -pega_profissional(atendimento: Atendimento, cpf: str) ProfissionalSaude
+    -valida_total(atendimento: Atendimento, novo_total: float)
+    +incluir_procedimento()
+    +alterar_procedimento()
+    +lista_procedimentos()
+    +excluir_procedimento()
+    +retornar()
+    +abre_tela()
+  }
+  class ControladorProfissionais {
+    -profissional_dao: ProfissionalDAO
+    -tela_profissional: TelaProfissional
+    -controlador_sistema: ControladorSistema
+    +«create» ControladorProfissionais(controlador_sistema: ControladorSistema)
+    +«get» profissionais() list[ProfissionalSaude]
+    +pega_profissional_por_cpf(cpf: str) ProfissionalSaude | None
+    +dados_profissionais() list[dict]
+    -seleciona_profissional() ProfissionalSaude | None
+    +incluir_profissional()
+    +alterar_profissional()
+    +lista_profissionais()
+    +excluir_profissional()
+    +retornar()
+    +abre_tela()
+  }
+  class ControladorRelatorios {
+    -tela_relatorio: TelaRelatorio
+    -controlador_sistema: ControladorSistema
+    +«create» ControladorRelatorios(controlador_sistema: ControladorSistema)
+    +relatorio_clinicas()
+    +relatorio_atendimentos()
+    +relatorio_procedimentos_realizados()
+    +relatorio_procedimentos()
+    +retornar()
+    +abre_tela()
+  }
+  class ControladorSistema {
+    -instance: ControladorSistema$
+    -controlador_pacientes: ControladorPacientes
+    -controlador_profissionais: ControladorProfissionais
+    -controlador_clinicas: ControladorClinicas
+    -controlador_tipos_atendimento: ControladorTiposAtendimento
+    -controlador_atendimentos: ControladorAtendimentos
+    -controlador_procedimentos: ControladorProcedimentos
+    -controlador_pagamentos: ControladorPagamentos
+    -controlador_relatorios: ControladorRelatorios
+    -tela_sistema: TelaSistema
+    +«create» __new__()$ ControladorSistema
+    +«create» ControladorSistema()
+    +«get» controlador_pacientes() ControladorPacientes
+    +«get» controlador_profissionais() ControladorProfissionais
+    +«get» controlador_clinicas() ControladorClinicas
+    +«get» controlador_tipos_atendimento() ControladorTiposAtendimento
+    +«get» controlador_atendimentos() ControladorAtendimentos
+    +«get» controlador_procedimentos() ControladorProcedimentos
+    +«get» controlador_pagamentos() ControladorPagamentos
+    +«get» controlador_relatorios() ControladorRelatorios
+    -reconecta_registros()
+    +inicializa_sistema()
+    +cadastra_pacientes()
+    +cadastra_profissionais()
+    +cadastra_clinicas()
+    +cadastra_tipos_atendimento()
+    +registra_atendimentos()
+    +registra_procedimentos()
+    +registra_pagamentos()
+    +emite_relatorios()
+    +encerra_sistema()
+    +abre_tela()
+  }
+  class ControladorTiposAtendimento {
+    -tipo_dao: TipoAtendimentoDAO
+    -tela_tipo: TelaTipoAtendimento
+    -controlador_sistema: ControladorSistema
+    -proximo_codigo: int
+    +«create» ControladorTiposAtendimento(controlador_sistema: ControladorSistema)
+    +«get» tipos() list[TipoAtendimento]
+    +pega_tipo_por_codigo(codigo: int) TipoAtendimento | None
+    +pega_tipo_por_nome(nome: str) TipoAtendimento | None
+    +dados_tipos() list[dict]
+    -seleciona_tipo() TipoAtendimento | None
+    +incluir_tipo()
+    +alterar_tipo()
+    +lista_tipos()
+    +excluir_tipo()
+    +retornar()
+    +abre_tela()
+  }
+  class TelaSistema {
+  }
+  class TelaPaciente {
+  }
+  class TelaProfissional {
+  }
+  class TelaClinica {
+  }
+  class TelaTipoAtendimento {
+  }
+  class TelaAtendimento {
+  }
+  class TelaProcedimento {
+  }
+  class TelaPagamento {
+  }
+  class TelaRelatorio {
+  }
+  class PacienteDAO {
+  }
+  class ProfissionalDAO {
+  }
+  class ClinicaDAO {
+  }
+  class TipoAtendimentoDAO {
+  }
+  class AtendimentoDAO {
+  }
+  class PagamentoDAO {
+  }
+  ControladorSistema "1" *--> "1" ControladorPacientes
+  ControladorSistema "1" *--> "1" ControladorProfissionais
+  ControladorSistema "1" *--> "1" ControladorClinicas
+  ControladorSistema "1" *--> "1" ControladorTiposAtendimento
+  ControladorSistema "1" *--> "1" ControladorAtendimentos
+  ControladorSistema "1" *--> "1" ControladorProcedimentos
+  ControladorSistema "1" *--> "1" ControladorPagamentos
+  ControladorSistema "1" *--> "1" ControladorRelatorios
+  ControladorSistema "1" *--> "1" TelaSistema
+  ControladorPacientes "1" *--> "1" TelaPaciente
+  ControladorProfissionais "1" *--> "1" TelaProfissional
+  ControladorClinicas "1" *--> "1" TelaClinica
+  ControladorTiposAtendimento "1" *--> "1" TelaTipoAtendimento
+  ControladorAtendimentos "1" *--> "1" TelaAtendimento
+  ControladorProcedimentos "1" *--> "1" TelaProcedimento
+  ControladorPagamentos "1" *--> "1" TelaPagamento
+  ControladorRelatorios "1" *--> "1" TelaRelatorio
+  ControladorPacientes "1" *--> "1" PacienteDAO
+  ControladorProfissionais "1" *--> "1" ProfissionalDAO
+  ControladorClinicas "1" *--> "1" ClinicaDAO
+  ControladorTiposAtendimento "1" *--> "1" TipoAtendimentoDAO
+  ControladorAtendimentos "1" *--> "1" AtendimentoDAO
+  ControladorPagamentos "1" *--> "1" PagamentoDAO

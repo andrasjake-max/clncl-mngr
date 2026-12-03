@@ -1,0 +1,85 @@
+classDiagram
+  direction TB
+  class AtendimentoDAO {
+    +«create» AtendimentoDAO()
+    +add(atendimento: Atendimento)
+    +update(atendimento: Atendimento)
+    +get(key: int) Atendimento | None
+    +remove(key: int)
+  }
+  class ClinicaDAO {
+    +«create» ClinicaDAO()
+    +add(clinica: Clinica)
+    +update(clinica: Clinica)
+    +get(key: int) Clinica | None
+    +remove(key: int)
+  }
+  class DAO {
+    <<abstract>>
+    -datasource: str
+    -cache: dict
+    +«create» DAO(datasource: str)
+    -dump()
+    -load()
+    +add(key: int | str, obj: object)
+    +update(key: int | str, obj: object)
+    +get(key: int | str) object | None
+    +remove(key: int | str)
+    +get_all() list
+  }
+  class PacienteDAO {
+    +«create» PacienteDAO()
+    +add(paciente: Paciente)
+    +update(paciente: Paciente)
+    +get(key: str) Paciente | None
+    +remove(key: str)
+  }
+  class PagamentoDAO {
+    +«create» PagamentoDAO()
+    +add(pagamento: Pagamento)
+    +update(pagamento: Pagamento)
+    +get(key: int) Pagamento | None
+    +remove(key: int)
+  }
+  class ProfissionalDAO {
+    +«create» ProfissionalDAO()
+    +add(profissional: ProfissionalSaude)
+    +update(profissional: ProfissionalSaude)
+    +get(key: str) ProfissionalSaude | None
+    +remove(key: str)
+  }
+  class TipoAtendimentoDAO {
+    +«create» TipoAtendimentoDAO()
+    +add(tipo: TipoAtendimento)
+    +update(tipo: TipoAtendimento)
+    +get(key: int) TipoAtendimento | None
+    +remove(key: int)
+  }
+  class Paciente {
+  }
+  class ProfissionalSaude {
+  }
+  class Clinica {
+  }
+  class TipoAtendimento {
+  }
+  class Atendimento {
+  }
+  class Procedimento {
+  }
+  class Pagamento {
+    <<abstract>>
+  }
+  DAO <|-- AtendimentoDAO
+  DAO <|-- ClinicaDAO
+  DAO <|-- PacienteDAO
+  DAO <|-- PagamentoDAO
+  DAO <|-- ProfissionalDAO
+  DAO <|-- TipoAtendimentoDAO
+  PacienteDAO "1" o--> "0..*" Paciente : cache
+  ProfissionalDAO "1" o--> "0..*" ProfissionalSaude : cache
+  ClinicaDAO "1" o--> "0..*" Clinica : cache
+  TipoAtendimentoDAO "1" o--> "0..*" TipoAtendimento : cache
+  AtendimentoDAO "1" o--> "0..*" Atendimento : cache
+  PagamentoDAO "1" o--> "0..*" Pagamento : cache
+  Atendimento "1" *-- "0..*" Procedimento

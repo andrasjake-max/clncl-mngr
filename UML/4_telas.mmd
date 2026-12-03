@@ -1,0 +1,108 @@
+classDiagram
+  direction TB
+  class TelaAbstrata {
+    <<abstract>>
+    -window: sg.Window
+    +«create» TelaAbstrata()
+    +init_components()*
+    +define_janela(layout: list)
+    +open() tuple
+    +close()
+    +tela_opcoes() int
+    +monta_menu(titulo: str, opcoes: dict[int, str])
+    +mostra_mensagem(msg: str)
+    +monta_tabela(cabecalho: list[str], linhas: list[list]) sg.Table
+    +mostra_tabela(titulo: str, cabecalho: list[str], linhas: list[list])
+    +seleciona_linha(titulo: str, cabecalho: list[str], linhas: list[list]) int | None
+    +le_formulario(titulo: str, campos: list, converte: Callable[[dict], dict]) dict | None
+    +linha_campo(rotulo: str, *elementos: sg.Element) list
+    +linha_data(rotulo: str, chave: str, data: date | None) list
+    +linha_hora(rotulo: str, chave: str, hora: time | None) list
+    +linha_opcoes(rotulo: str, chave: str, opcoes: list[str], atual: str) list
+    +le_texto(valor: str, campo: str, obrigatorio: bool) str
+    +le_digitos(valor: str, campo: str, tamanhos: tuple) str
+    +le_cpf(valor: str, campo: str) str
+    +le_data(valor: str, campo: str) date
+    +le_hora(valor: str, campo: str) time
+    +le_valor(valor: str, campo: str, minimo: float) float
+    +le_opcao(valor: str, campo: str, opcoes: list[str], chaves: list) int | str
+    +formata_data(data: date) str
+    +formata_hora(hora: time) str
+    +formata_valor(valor: float) str
+  }
+  class TelaAtendimento {
+    +init_components()
+    -opcao_atual(opcoes: list[str], chaves: list, chave_atual: int | str | None) str
+    +pega_dados_atendimento(clinicas: list[dict], pacientes: list[dict], profissionais: list[dict], tipos: list[dict], dados_atuais: dict | None) dict | None
+    -monta_linhas(atendimentos: list[dict]) list[list]
+    +mostra_atendimentos(atendimentos: list[dict])
+    +seleciona_atendimento(atendimentos: list[dict]) int | None
+  }
+  class TelaClinica {
+    +init_components()
+    +pega_dados_clinica(dados_atuais: dict | None) dict | None
+    -converte_dados(values: dict) dict
+    -monta_linhas(clinicas: list[dict]) list[list]
+    +mostra_clinicas(clinicas: list[dict])
+    +seleciona_clinica(clinicas: list[dict]) int | None
+    +seleciona_profissional(profissionais: list[dict]) str | None
+  }
+  class TelaPaciente {
+    +init_components()
+    +pega_dados_paciente(dados_atuais: dict | None) dict | None
+    -converte_dados(values: dict) dict
+    +pega_cpf_responsavel(responsaveis: list[dict]) str | None
+    -monta_linhas(pacientes: list[dict]) list[list]
+    +mostra_pacientes(pacientes: list[dict])
+    +seleciona_paciente(pacientes: list[dict]) str | None
+  }
+  class TelaPagamento {
+    +init_components()
+    +pega_dados_pagamento(bandeiras: tuple, atendimentos: list[dict], dados_atuais: dict | None) dict | None
+    -monta_linhas(pagamentos: list[dict]) list[list]
+    +mostra_pagamentos(pagamentos: list[dict])
+    +seleciona_pagamento(pagamentos: list[dict]) int | None
+  }
+  class TelaProcedimento {
+    +init_components()
+    +pega_dados_procedimento(profissionais: list[dict], dados_atuais: dict | None) dict | None
+    -monta_linhas(procedimentos: list[dict]) list[list]
+    +mostra_procedimentos(procedimentos: list[dict])
+    +seleciona_atendimento(atendimentos: list[dict]) int | None
+    +seleciona_procedimento(procedimentos: list[dict]) tuple[int, int] | None
+  }
+  class TelaProfissional {
+    +init_components()
+    +pega_dados_profissional(dados_atuais: dict | None) dict | None
+    -converte_dados(values: dict) dict
+    -monta_linhas(profissionais: list[dict]) list[list]
+    +mostra_profissionais(profissionais: list[dict])
+    +seleciona_profissional(profissionais: list[dict]) str | None
+  }
+  class TelaRelatorio {
+    +init_components()
+    +mostra_clinicas(clinicas: list[dict])
+    +mostra_atendimentos(atendimentos: list[dict])
+    +mostra_procedimentos_realizados(procedimentos: list[dict])
+    +mostra_procedimentos(procedimentos: list[dict])
+  }
+  class TelaSistema {
+    +init_components()
+  }
+  class TelaTipoAtendimento {
+    +init_components()
+    +pega_dados_tipo(dados_atuais: dict | None) dict | None
+    -converte_dados(values: dict) dict
+    -monta_linhas(tipos: list[dict]) list[list]
+    +mostra_tipos(tipos: list[dict])
+    +seleciona_tipo(tipos: list[dict]) int | None
+  }
+  TelaAbstrata <|-- TelaAtendimento
+  TelaAbstrata <|-- TelaClinica
+  TelaAbstrata <|-- TelaPaciente
+  TelaAbstrata <|-- TelaPagamento
+  TelaAbstrata <|-- TelaProcedimento
+  TelaAbstrata <|-- TelaProfissional
+  TelaAbstrata <|-- TelaRelatorio
+  TelaAbstrata <|-- TelaSistema
+  TelaAbstrata <|-- TelaTipoAtendimento
