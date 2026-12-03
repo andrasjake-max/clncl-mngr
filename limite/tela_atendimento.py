@@ -3,53 +3,64 @@ from limite.tela_abstrata import TelaAbstrata
 
 class TelaAtendimento(TelaAbstrata):
     def tela_opcoes(self) -> int:
-        print("-------- ATENDIMENTOS ----------")
-        print("Escolha a opcao")
-        print("1 - Agendar Atendimento")
-        print("2 - Alterar Atendimento")
-        print("3 - Listar Atendimentos")
-        print("4 - Excluir Atendimento")
-        print("0 - Retornar")
-        opcao = self.le_num_inteiro("Escolha a opcao: ", [0, 1, 2, 3, 4])
-        return opcao
+        return self.menu("Atendimentos", [
+            (1, "Agendar atendimento"),
+            (2, "Alterar atendimento"),
+            (3, "Listar atendimentos"),
+            (4, "Excluir atendimento"),
+            (0, "Retornar"),
+        ])
 
     def pega_dados_atendimento(self) -> dict:
-        print("-------- DADOS ATENDIMENTO ----------")
-        codigo_clinica = self.le_num_inteiro("Codigo da clinica: ")
-        cpf_paciente = self.le_cpf("CPF do paciente: ")
-        cpf_profissional = self.le_cpf("CPF do profissional: ")
-        codigo_tipo = self.le_num_inteiro("Codigo do tipo de atendimento: ")
-        data = self.le_data("Data")
-        hora_inicio = self.le_hora("Horario de inicio")
-        hora_fim = self.le_hora("Horario de fim")
-        valor = self.le_valor("Valor (R$): ")
-        return {"codigo_clinica": codigo_clinica,
-                "cpf_paciente": cpf_paciente,
-                "cpf_profissional": cpf_profissional,
-                "codigo_tipo": codigo_tipo, "data": data,
-                "hora_inicio": hora_inicio, "hora_fim": hora_fim,
-                "valor": valor}
+        return self.formulario(
+            "Dados do atendimento",
+            [("codigo_clinica", "Código da clínica", True),
+             ("cpf_paciente", "CPF do paciente", True),
+             ("cpf_profissional", "CPF do profissional", True),
+             ("codigo_tipo", "Código do tipo de atendimento", True),
+             ("data", "Data (dd/mm/aaaa)", True),
+             ("hora_inicio", "Horário de início (hh:mm)", True),
+             ("hora_fim", "Horário de fim (hh:mm)", True),
+             ("valor", "Valor (R$)", True)],
+            {"codigo_clinica": self.converte_inteiro,
+             "cpf_paciente": lambda valor: self.converte_digitos(
+                 valor, (11,)),
+             "cpf_profissional": lambda valor: self.converte_digitos(
+                 valor, (11,)),
+             "codigo_tipo": self.converte_inteiro,
+             "data": self.converte_data,
+             "hora_inicio": self.converte_hora,
+             "hora_fim": self.converte_hora,
+             "valor": self.converte_valor})
 
     def mostra_atendimento(self, dados_atendimento: dict) -> None:
-        print("CODIGO DO ATENDIMENTO: ", dados_atendimento["codigo"])
-        print("CLINICA: ", dados_atendimento["clinica"])
-        print("PACIENTE: ", dados_atendimento["paciente"])
-        print("PROFISSIONAL: ", dados_atendimento["profissional"])
-        print("TIPO: ", dados_atendimento["tipo"])
-        print("DATA: {}  {} - {}".format(
-            self.formata_data(dados_atendimento["data"]),
-            self.formata_hora(dados_atendimento["hora_inicio"]),
-            self.formata_hora(dados_atendimento["hora_fim"])))
-        print("VALOR DO ATENDIMENTO: ",
-              self.formata_valor(dados_atendimento["valor"]))
-        print("PROCEDIMENTOS: ", dados_atendimento["qtd_procedimentos"])
-        print("VALOR TOTAL: ",
-              self.formata_valor(dados_atendimento["valor_total"]))
-        print("VALOR RESTANTE A PAGAR: ",
-              self.formata_valor(dados_atendimento["valor_restante"]))
-        print("\n")
+        self.mostra_mensagem(
+            "ATENDIMENTO {codigo}\n"
+            "Clínica: {clinica}\n"
+            "Paciente: {paciente}\n"
+            "Profissional: {profissional}\n"
+            "Tipo: {tipo}\n"
+            "Data e horário: {data}, {inicio} - {fim}\n"
+            "Valor do atendimento: {valor}\n"
+            "Procedimentos: {quantidade}\n"
+            "Valor total: {total}\n"
+            "Valor restante: {restante}".format(
+                codigo=dados_atendimento["codigo"],
+                clinica=dados_atendimento["clinica"],
+                paciente=dados_atendimento["paciente"],
+                profissional=dados_atendimento["profissional"],
+                tipo=dados_atendimento["tipo"],
+                data=self.formata_data(dados_atendimento["data"]),
+                inicio=self.formata_hora(
+                    dados_atendimento["hora_inicio"]),
+                fim=self.formata_hora(dados_atendimento["hora_fim"]),
+                valor=self.formata_valor(dados_atendimento["valor"]),
+                quantidade=dados_atendimento["qtd_procedimentos"],
+                total=self.formata_valor(
+                    dados_atendimento["valor_total"]),
+                restante=self.formata_valor(
+                    dados_atendimento["valor_restante"])))
 
     def seleciona_atendimento(self) -> int:
-        codigo = self.le_num_inteiro(
-            "Codigo do atendimento que deseja selecionar: ")
-        return codigo
+        return self.le_num_inteiro(
+            "Código do atendimento que deseja selecionar: ")

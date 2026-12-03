@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 from limite.tela_relatorio import TelaRelatorio
+from exceptions.entrada_cancelada_exception import EntradaCancelada
 from exceptions.lista_vazia_exception import ListaVaziaException
 
 if TYPE_CHECKING:
@@ -113,4 +114,7 @@ class ControladorRelatorios:
 
         continua = True
         while continua:
-            lista_opcoes[self.__tela_relatorio.tela_opcoes()]()
+            try:
+                lista_opcoes[self.__tela_relatorio.tela_opcoes()]()
+            except EntradaCancelada:
+                continue

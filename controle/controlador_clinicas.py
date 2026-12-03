@@ -1,8 +1,8 @@
 from typing import TYPE_CHECKING
-from limite.tela_abstrata import EntradaCancelada
 from limite.tela_clinica import TelaClinica
 from entidade.clinica import Clinica
 from entidade.profissional_saude import ProfissionalSaude
+from exceptions.entrada_cancelada_exception import EntradaCancelada
 from exceptions.sistema_exception import SistemaException
 from exceptions.registro_nao_encontrado_exception import \
     RegistroNaoEncontradoException

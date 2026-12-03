@@ -12,6 +12,7 @@ from exceptions.registro_nao_encontrado_exception import \
 from exceptions.lista_vazia_exception import ListaVaziaException
 from exceptions.pagamento_invalido_exception import \
     PagamentoInvalidoException
+from exceptions.entrada_cancelada_exception import EntradaCancelada
 
 if TYPE_CHECKING:
     from controle.controlador_sistema import ControladorSistema
@@ -172,4 +173,7 @@ class ControladorPagamentos:
 
         continua = True
         while continua:
-            lista_opcoes[self.__tela_pagamento.tela_opcoes()]()
+            try:
+                lista_opcoes[self.__tela_pagamento.tela_opcoes()]()
+            except EntradaCancelada:
+                continue

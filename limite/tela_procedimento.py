@@ -3,37 +3,38 @@ from limite.tela_abstrata import TelaAbstrata
 
 class TelaProcedimento(TelaAbstrata):
     def tela_opcoes(self) -> int:
-        print("-------- PROCEDIMENTOS REALIZADOS ----------")
-        print("Escolha a opcao")
-        print("1 - Registrar Procedimento")
-        print("2 - Alterar Procedimento")
-        print("3 - Listar Procedimentos")
-        print("4 - Excluir Procedimento")
-        print("0 - Retornar")
-        opcao = self.le_num_inteiro("Escolha a opcao: ", [0, 1, 2, 3, 4])
-        return opcao
+        return self.menu("Procedimentos realizados", [
+            (1, "Registrar procedimento"),
+            (2, "Alterar procedimento"),
+            (3, "Listar procedimentos"),
+            (4, "Excluir procedimento"),
+            (0, "Retornar"),
+        ])
 
     def pega_dados_procedimento(self) -> dict:
-        print("-------- DADOS PROCEDIMENTO ----------")
-        descricao = self.le_texto("Descricao: ")
-        custo = self.le_valor("Custo (R$): ")
-        cpf_profissional = self.le_cpf("CPF do profissional responsavel: ")
-        return {"descricao": descricao, "custo": custo,
-                "cpf_profissional": cpf_profissional}
+        return self.formulario(
+            "Dados do procedimento",
+            [("descricao", "Descrição", True),
+             ("custo", "Custo (R$)", True),
+             ("cpf_profissional", "CPF do profissional responsável", True)],
+            {"custo": self.converte_valor,
+             "cpf_profissional": lambda valor: self.converte_digitos(
+                 valor, (11,))})
 
     def mostra_procedimento(self, dados_procedimento: dict) -> None:
-        print("ATENDIMENTO {} / PROCEDIMENTO {}".format(
-            dados_procedimento["codigo_atendimento"],
-            dados_procedimento["codigo"]))
-        print("DESCRICAO: ", dados_procedimento["descricao"])
-        print("CUSTO: ", self.formata_valor(dados_procedimento["custo"]))
-        print("PROFISSIONAL: ", dados_procedimento["profissional"])
-        print("\n")
+        self.mostra_mensagem(
+            "ATENDIMENTO {atendimento} / PROCEDIMENTO {codigo}\n"
+            "Descrição: {descricao}\n"
+            "Custo: {custo}\n"
+            "Profissional: {profissional}".format(
+                atendimento=dados_procedimento["codigo_atendimento"],
+                codigo=dados_procedimento["codigo"],
+                descricao=dados_procedimento["descricao"],
+                custo=self.formata_valor(dados_procedimento["custo"]),
+                profissional=dados_procedimento["profissional"]))
 
     def seleciona_atendimento(self) -> int:
-        codigo = self.le_num_inteiro("Codigo do atendimento: ")
-        return codigo
+        return self.le_num_inteiro("Código do atendimento: ")
 
     def seleciona_procedimento(self) -> int:
-        codigo = self.le_num_inteiro("Codigo do procedimento: ")
-        return codigo
+        return self.le_num_inteiro("Código do procedimento: ")

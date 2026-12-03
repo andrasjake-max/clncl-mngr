@@ -7,6 +7,7 @@ from exceptions.registro_nao_encontrado_exception import \
     RegistroNaoEncontradoException
 from exceptions.lista_vazia_exception import ListaVaziaException
 from exceptions.registro_em_uso_exception import RegistroEmUsoException
+from exceptions.entrada_cancelada_exception import EntradaCancelada
 
 if TYPE_CHECKING:
     from controle.controlador_sistema import ControladorSistema
@@ -121,4 +122,7 @@ class ControladorProfissionais:
 
         continua = True
         while continua:
-            lista_opcoes[self.__tela_profissional.tela_opcoes()]()
+            try:
+                lista_opcoes[self.__tela_profissional.tela_opcoes()]()
+            except EntradaCancelada:
+                continue

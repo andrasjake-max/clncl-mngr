@@ -31,7 +31,7 @@ python -m unittest -v
 | Pacote        | Papel                                                            |
 |---------------|------------------------------------------------------------------|
 | `entidade/`   | Modelo: classes de dominio e validacao dos dados                 |
-| `limite/`     | Visao: telas em transicao para FreeSimpleGUI                      |
+| `limite/`     | Visao: menus, formularios e mensagens com FreeSimpleGUI           |
 | `controle/`   | Controladores: regras de negocio, ligam telas e entidades        |
 | `exceptions/` | Excecoes do sistema (todas herdam de `SistemaException`)         |
 | `UML/`        | Diagramas de classes UML (`.drawio` editavel + PNG exportado)    |

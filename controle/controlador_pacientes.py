@@ -1,7 +1,7 @@
 from datetime import date
 from typing import TYPE_CHECKING
 from limite.tela_paciente import TelaPaciente
-from limite.tela_abstrata import EntradaCancelada
+from exceptions.entrada_cancelada_exception import EntradaCancelada
 from entidade.paciente import Paciente, calcula_idade, \
     IDADE_MINIMA_INDEPENDENTE
 from exceptions.sistema_exception import SistemaException

@@ -4,9 +4,7 @@ from typing import Callable
 
 import FreeSimpleGUI as sg
 
-
-class EntradaCancelada(Exception):
-    pass
+from exceptions.entrada_cancelada_exception import EntradaCancelada
 
 
 class TelaAbstrata(ABC):
@@ -30,12 +28,17 @@ class TelaAbstrata(ABC):
     def formulario(
             self, titulo: str,
             campos: list[tuple[str, str, bool]],
-            normalizadores: dict[str, Callable[[str], object]] | None = None
+            normalizadores: dict[str, Callable[[str], object]] | None = None,
+            opcoes: dict[str, list[str]] | None = None
     ) -> dict:
         layout = [[sg.Text(titulo, font=("Arial", 14, "bold"))]]
         for chave, rotulo, _ in campos:
-            layout.append([sg.Text(rotulo, size=(24, 1)),
-                           sg.Input(key=chave, size=(32, 1))])
+            if opcoes and chave in opcoes:
+                campo = sg.Combo(opcoes[chave], key=chave, readonly=True,
+                                 size=(30, 1))
+            else:
+                campo = sg.Input(key=chave, size=(32, 1))
+            layout.append([sg.Text(rotulo, size=(24, 1)), campo])
         layout.append([sg.Button("Salvar", key="-SALVAR-"),
                        sg.Button("Cancelar", key="-CANCELAR-")])
         janela = sg.Window(titulo, layout, modal=True, finalize=True)
@@ -64,14 +67,58 @@ class TelaAbstrata(ABC):
 
     def _le_texto_popup(self, mensagem: str) -> str:
         valor = sg.popup_get_text(mensagem, title="Entrada")
-        return valor or ""
+        if valor is None:
+            raise EntradaCancelada
+        return valor
+
+    @staticmethod
+    def converte_inteiro(valor: str) -> int:
+        try:
+            return int(valor)
+        except ValueError as erro:
+            raise ValueError("Informe um número inteiro.") from erro
+
+    @staticmethod
+    def converte_valor(valor: str, minimo: float = 0.0) -> float:
+        try:
+            numero = float(valor.strip().replace(",", "."))
+        except ValueError as erro:
+            raise ValueError("Informe um valor numérico.") from erro
+        if numero < minimo:
+            raise ValueError(
+                "Informe um número maior ou igual a {:.2f}.".format(minimo))
+        return round(numero, 2)
+
+    @staticmethod
+    def converte_digitos(valor: str, tamanhos: tuple[int, ...]) -> str:
+        digitos = "".join(caractere for caractere in valor
+                          if caractere.isdigit())
+        if len(digitos) not in tamanhos:
+            raise ValueError(
+                "Informe {} dígitos.".format(
+                    " ou ".join(str(tamanho) for tamanho in tamanhos)))
+        return digitos
+
+    @staticmethod
+    def converte_data(valor: str) -> date:
+        try:
+            return datetime.strptime(valor.strip(), "%d/%m/%Y").date()
+        except ValueError as erro:
+            raise ValueError("Use o formato dd/mm/aaaa.") from erro
+
+    @staticmethod
+    def converte_hora(valor: str) -> time:
+        try:
+            return datetime.strptime(valor.strip(), "%H:%M").time()
+        except ValueError as erro:
+            raise ValueError("Use o formato hh:mm.") from erro
 
     def le_num_inteiro(self, mensagem: str = " ",
                        ints_validos: list[int] | None = None) -> int:
         while True:
             valor_lido = self._le_texto_popup(mensagem)
             try:
-                valor_int = int(valor_lido)
+                valor_int = self.converte_inteiro(valor_lido)
                 if ints_validos and valor_int not in ints_validos:
                     raise ValueError
                 return valor_int
@@ -83,12 +130,9 @@ class TelaAbstrata(ABC):
 
     def le_valor(self, mensagem: str, minimo: float = 0.0) -> float:
         while True:
-            valor_lido = self._le_texto_popup(mensagem).strip().replace(",", ".")
+            valor_lido = self._le_texto_popup(mensagem)
             try:
-                valor = float(valor_lido)
-                if valor < minimo:
-                    raise ValueError
-                return round(valor, 2)
+                return self.converte_valor(valor_lido, minimo)
             except ValueError:
                 sg.popup_error(
                     "Digite um número maior ou igual a {:.2f}.".format(minimo),
@@ -104,38 +148,37 @@ class TelaAbstrata(ABC):
     def le_digitos(self, mensagem: str, tamanhos: tuple) -> str:
         while True:
             texto = self._le_texto_popup(mensagem)
-            digitos = "".join(c for c in texto if c.isdigit())
-            if len(digitos) in tamanhos:
-                return digitos
-            sg.popup_error(
-                "Quantidade de dígitos aceita: {}".format(
-                    ", ".join(str(t) for t in tamanhos)),
-                title="Entrada inválida")
+            try:
+                return self.converte_digitos(texto, tamanhos)
+            except ValueError as erro:
+                sg.popup_error(str(erro), title="Entrada inválida")
 
     def le_cpf(self, mensagem: str = "CPF: ") -> str:
         return self.le_digitos(mensagem, (11,))
 
     def le_data(self, mensagem: str) -> date:
         while True:
-            texto = self._le_texto_popup(mensagem + " (dd/mm/aaaa): ").strip()
+            texto = self._le_texto_popup(mensagem + " (dd/mm/aaaa): ")
             try:
-                return datetime.strptime(texto, "%d/%m/%Y").date()
-            except ValueError:
-                sg.popup_error("Use o formato dd/mm/aaaa.", title="Data inválida")
+                return self.converte_data(texto)
+            except ValueError as erro:
+                sg.popup_error(str(erro), title="Data inválida")
 
     def le_hora(self, mensagem: str) -> time:
         while True:
-            texto = self._le_texto_popup(mensagem + " (hh:mm): ").strip()
+            texto = self._le_texto_popup(mensagem + " (hh:mm): ")
             try:
-                return datetime.strptime(texto, "%H:%M").time()
-            except ValueError:
-                sg.popup_error("Use o formato hh:mm.", title="Horário inválido")
+                return self.converte_hora(texto)
+            except ValueError as erro:
+                sg.popup_error(str(erro), title="Horário inválido")
 
     def le_sim_nao(self, mensagem: str) -> bool:
         while True:
             resposta = sg.popup_yes_no(mensagem, title="Confirmação")
             if resposta in ("Yes", "No"):
                 return resposta == "Yes"
+            if resposta is None:
+                raise EntradaCancelada
             sg.popup_error("Selecione Sim ou Não.", title="Confirmação")
 
     def mostra_mensagem(self, msg: str) -> None:

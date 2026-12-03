@@ -11,6 +11,7 @@ from exceptions.profissional_nao_vinculado_exception import \
     ProfissionalNaoVinculadoException
 from exceptions.pagamento_invalido_exception import \
     PagamentoInvalidoException
+from exceptions.entrada_cancelada_exception import EntradaCancelada
 
 if TYPE_CHECKING:
     from controle.controlador_sistema import ControladorSistema
@@ -141,4 +142,7 @@ class ControladorProcedimentos:
 
         continua = True
         while continua:
-            lista_opcoes[self.__tela_procedimento.tela_opcoes()]()
+            try:
+                lista_opcoes[self.__tela_procedimento.tela_opcoes()]()
+            except EntradaCancelada:
+                continue
