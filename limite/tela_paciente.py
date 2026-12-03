@@ -1,44 +1,67 @@
+from datetime import date, datetime
+
 from limite.tela_abstrata import TelaAbstrata
 
 
 class TelaPaciente(TelaAbstrata):
+    @staticmethod
+    def _valida_digitos(valor: str, tamanhos: tuple[int, ...]) -> str:
+        digitos = "".join(caractere for caractere in valor
+                          if caractere.isdigit())
+        if len(digitos) not in tamanhos:
+            raise ValueError(
+                "Informe {} dígitos.".format(
+                    " ou ".join(str(tamanho) for tamanho in tamanhos)))
+        return digitos
+
+    @staticmethod
+    def _converte_data(valor: str) -> date:
+        try:
+            return datetime.strptime(valor, "%d/%m/%Y").date()
+        except ValueError as erro:
+            raise ValueError("Use o formato dd/mm/aaaa.") from erro
+
     def tela_opcoes(self) -> int:
-        print("-------- PACIENTES ----------")
-        print("Escolha a opcao")
-        print("1 - Incluir Paciente")
-        print("2 - Alterar Paciente")
-        print("3 - Listar Pacientes")
-        print("4 - Excluir Paciente")
-        print("0 - Retornar")
-        opcao = self.le_num_inteiro("Escolha a opcao: ", [0, 1, 2, 3, 4])
-        return opcao
+        return self.menu("Pacientes", [
+            (1, "Incluir paciente"),
+            (2, "Alterar paciente"),
+            (3, "Listar pacientes"),
+            (4, "Excluir paciente"),
+            (0, "Retornar"),
+        ])
 
     def pega_dados_paciente(self) -> dict:
-        print("-------- DADOS PACIENTE ----------")
-        nome = self.le_texto("Nome: ")
-        celular = self.le_digitos("Celular com DDD: ", (10, 11))
-        cpf = self.le_cpf()
-        data_nascimento = self.le_data("Data de nascimento")
-        return {"nome": nome, "celular": celular, "cpf": cpf,
-                "data_nascimento": data_nascimento}
+        return self.formulario(
+            "Dados do paciente",
+            [("nome", "Nome", True),
+             ("celular", "Celular com DDD", True),
+             ("cpf", "CPF", True),
+             ("data_nascimento", "Nascimento (dd/mm/aaaa)", True)],
+            {"celular": lambda valor: self._valida_digitos(valor, (10, 11)),
+             "cpf": lambda valor: self._valida_digitos(valor, (11,)),
+             "data_nascimento": self._converte_data})
 
     def pega_cpf_responsavel(self) -> str | None:
-        print("Paciente menor de idade: informe o responsavel.")
-        print("O responsavel precisa estar cadastrado como paciente.")
-        if self.le_sim_nao("Deseja informar o responsavel agora?"):
-            return self.le_cpf("CPF do responsavel: ")
-        return None
+        if not self.le_sim_nao(
+                "Paciente menor de idade. Deseja informar um responsável agora?"):
+            return None
+        return self.le_cpf("CPF do responsável: ")
 
     def mostra_paciente(self, dados_paciente: dict) -> None:
-        print("NOME DO PACIENTE: ", dados_paciente["nome"])
-        print("CPF DO PACIENTE: ", dados_paciente["cpf"])
-        print("CELULAR DO PACIENTE: ", dados_paciente["celular"])
-        print("NASCIMENTO: ",
-              self.formata_data(dados_paciente["data_nascimento"]),
-              "({} anos)".format(dados_paciente["idade"]))
-        print("RESPONSAVEL: ", dados_paciente["responsavel"])
-        print("\n")
+        self.mostra_mensagem(
+            "PACIENTE\n"
+            "Nome: {nome}\n"
+            "CPF: {cpf}\n"
+            "Celular: {celular}\n"
+            "Nascimento: {nascimento} ({idade} anos)\n"
+            "Responsável: {responsavel}".format(
+                nome=dados_paciente["nome"],
+                cpf=dados_paciente["cpf"],
+                celular=dados_paciente["celular"],
+                nascimento=self.formata_data(
+                    dados_paciente["data_nascimento"]),
+                idade=dados_paciente["idade"],
+                responsavel=dados_paciente["responsavel"]))
 
     def seleciona_paciente(self) -> str:
-        cpf = self.le_cpf("CPF do paciente que deseja selecionar: ")
-        return cpf
+        return self.le_cpf("CPF do paciente que deseja selecionar: ")

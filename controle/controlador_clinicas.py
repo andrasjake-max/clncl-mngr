@@ -1,4 +1,5 @@
 from typing import TYPE_CHECKING
+from limite.tela_abstrata import EntradaCancelada
 from limite.tela_clinica import TelaClinica
 from entidade.clinica import Clinica
 from entidade.profissional_saude import ProfissionalSaude
@@ -152,4 +153,7 @@ class ControladorClinicas:
 
         continua = True
         while continua:
-            lista_opcoes[self.__tela_clinica.tela_opcoes()]()
+            try:
+                lista_opcoes[self.__tela_clinica.tela_opcoes()]()
+            except EntradaCancelada:
+                continue

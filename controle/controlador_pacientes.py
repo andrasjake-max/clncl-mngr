@@ -1,6 +1,7 @@
 from datetime import date
 from typing import TYPE_CHECKING
 from limite.tela_paciente import TelaPaciente
+from limite.tela_abstrata import EntradaCancelada
 from entidade.paciente import Paciente, calcula_idade, \
     IDADE_MINIMA_INDEPENDENTE
 from exceptions.sistema_exception import SistemaException
@@ -145,4 +146,7 @@ class ControladorPacientes:
 
         continua = True
         while continua:
-            lista_opcoes[self.__tela_paciente.tela_opcoes()]()
+            try:
+                lista_opcoes[self.__tela_paciente.tela_opcoes()]()
+            except EntradaCancelada:
+                continue

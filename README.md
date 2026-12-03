@@ -5,6 +5,14 @@ pacientes, profissionais de saude, atendimentos, procedimentos e pagamentos.
 
 ## Como executar
 
+Instale as dependencias:
+
+```
+python -m pip install -r requirements.txt
+```
+
+Inicie o programa:
+
 ```
 python main.py
 ```
@@ -23,7 +31,7 @@ python -m unittest -v
 | Pacote        | Papel                                                            |
 |---------------|------------------------------------------------------------------|
 | `entidade/`   | Modelo: classes de dominio e validacao dos dados                 |
-| `limite/`     | Visao: telas (entrada e saida pelo terminal)                     |
+| `limite/`     | Visao: telas em transicao para FreeSimpleGUI                      |
 | `controle/`   | Controladores: regras de negocio, ligam telas e entidades        |
 | `exceptions/` | Excecoes do sistema (todas herdam de `SistemaException`)         |
 | `UML/`        | Diagramas de classes UML (`.drawio` editavel + PNG exportado)    |
