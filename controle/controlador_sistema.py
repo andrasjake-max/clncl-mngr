@@ -11,6 +11,12 @@ from controle.controlador_relatorios import ControladorRelatorios
 
 
 class ControladorSistema:
+    __instance = None
+
+    def __new__(cls) -> "ControladorSistema":
+        if ControladorSistema.__instance is None:
+            ControladorSistema.__instance = object.__new__(cls)
+        return ControladorSistema.__instance
 
     def __init__(self) -> None:
         self.__controlador_pacientes = ControladorPacientes(self)
@@ -23,6 +29,7 @@ class ControladorSistema:
         self.__controlador_pagamentos = ControladorPagamentos(self)
         self.__controlador_relatorios = ControladorRelatorios(self)
         self.__tela_sistema = TelaSistema()
+        self.__reconecta_registros()
 
     @property
     def controlador_pacientes(self) -> ControladorPacientes:
@@ -55,6 +62,11 @@ class ControladorSistema:
     @property
     def controlador_relatorios(self) -> ControladorRelatorios:
         return self.__controlador_relatorios
+
+    def __reconecta_registros(self) -> None:
+        self.__controlador_clinicas.reconecta_profissionais()
+        self.__controlador_atendimentos.reconecta_cadastros()
+        self.__controlador_pagamentos.reconecta_atendimentos()
 
     def inicializa_sistema(self) -> None:
         self.abre_tela()
