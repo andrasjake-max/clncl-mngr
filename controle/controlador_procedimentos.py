@@ -32,7 +32,8 @@ class ControladorProcedimentos:
         atendimentos = self.__controlador_sistema.controlador_atendimentos
         if not atendimentos.atendimentos:
             raise ListaVaziaException("atendimento")
-        atendimentos.lista_atendimentos()
+        if not atendimentos.lista_atendimentos(continuar_operacao=True):
+            raise EntradaCancelada
         codigo = self.__tela_procedimento.seleciona_atendimento()
         atendimento = atendimentos.pega_atendimento_por_codigo(codigo)
         if atendimento is None:
@@ -42,7 +43,8 @@ class ControladorProcedimentos:
     def __seleciona_procedimento(self) -> tuple:
         if not self.todos_procedimentos():
             raise ListaVaziaException("procedimento")
-        self.lista_procedimentos()
+        if not self.lista_procedimentos(continuar_operacao=True):
+            raise EntradaCancelada
         atendimentos = self.__controlador_sistema.controlador_atendimentos
         codigo_atendimento = self.__tela_procedimento.seleciona_atendimento()
         atendimento = atendimentos.pega_atendimento_por_codigo(
@@ -105,20 +107,25 @@ class ControladorProcedimentos:
         except SistemaException as e:
             self.__tela_procedimento.mostra_mensagem("ATENCAO: {}".format(e))
 
-    def lista_procedimentos(self) -> None:
+    def lista_procedimentos(self,
+                            continuar_operacao: bool = False) -> bool:
         try:
             todos = self.todos_procedimentos()
             if not todos:
                 raise ListaVaziaException("procedimento")
+            dados_procedimentos = []
             for atendimento, procedimento in todos:
-                self.__tela_procedimento.mostra_procedimento({
+                dados_procedimentos.append({
                     "codigo_atendimento": atendimento.codigo,
                     "codigo": procedimento.codigo,
                     "descricao": procedimento.descricao,
                     "custo": procedimento.custo,
                     "profissional": procedimento.profissional.nome})
+            return self.__tela_procedimento.mostra_procedimentos(
+                dados_procedimentos, continuar_operacao)
         except ListaVaziaException as e:
             self.__tela_procedimento.mostra_mensagem(e)
+            return False
 
     def excluir_procedimento(self) -> None:
         try:

@@ -35,7 +35,8 @@ class ControladorClinicas:
     def __seleciona_clinica(self) -> Clinica:
         if not self.__clinicas:
             raise ListaVaziaException("clinica")
-        self.lista_clinicas()
+        if not self.lista_clinicas(continuar_operacao=True):
+            raise EntradaCancelada
         codigo_clinica = self.__tela_clinica.seleciona_clinica()
         clinica = self.pega_clinica_por_codigo(codigo_clinica)
         if clinica is None:
@@ -46,7 +47,8 @@ class ControladorClinicas:
         profissionais = self.__controlador_sistema.controlador_profissionais
         if not profissionais.profissionais:
             raise ListaVaziaException("profissional")
-        profissionais.lista_profissionais()
+        if not profissionais.lista_profissionais(continuar_operacao=True):
+            raise EntradaCancelada
         cpf_profissional = self.__tela_clinica.seleciona_profissional()
         profissional = profissionais.pega_profissional_por_cpf(
             cpf_profissional)
@@ -91,20 +93,25 @@ class ControladorClinicas:
         except SistemaException as e:
             self.__tela_clinica.mostra_mensagem("ATENCAO: {}".format(e))
 
-    def lista_clinicas(self) -> None:
+    def lista_clinicas(self,
+                       continuar_operacao: bool = False) -> bool:
         try:
             if not self.__clinicas:
                 raise ListaVaziaException("clinica")
+            clinicas = []
             for clinica in self.__clinicas:
-                self.__tela_clinica.mostra_clinica({
+                clinicas.append({
                     "codigo": clinica.codigo, "nome": clinica.nome,
                     "cidade": clinica.cidade,
                     "descricao": clinica.descricao,
                     "horario_abertura": clinica.horario_abertura,
                     "horario_fechamento": clinica.horario_fechamento,
                     "profissionais": [p.nome for p in clinica.profissionais]})
+            return self.__tela_clinica.mostra_clinicas(
+                clinicas, continuar_operacao)
         except ListaVaziaException as e:
             self.__tela_clinica.mostra_mensagem(e)
+            return False
 
     def excluir_clinica(self) -> None:
         try:

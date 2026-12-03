@@ -74,7 +74,8 @@ class ControladorPacientes:
         try:
             if not self.__pacientes:
                 raise ListaVaziaException("paciente")
-            self.lista_pacientes()
+            if not self.lista_pacientes(continuar_operacao=True):
+                raise EntradaCancelada
             cpf_paciente = self.__tela_paciente.seleciona_paciente()
             paciente = self.pega_paciente_por_cpf(cpf_paciente)
             if paciente is None:
@@ -97,29 +98,35 @@ class ControladorPacientes:
         except SistemaException as e:
             self.__tela_paciente.mostra_mensagem("ATENCAO: {}".format(e))
 
-    def lista_pacientes(self) -> None:
+    def lista_pacientes(self,
+                        continuar_operacao: bool = False) -> bool:
         try:
             if not self.__pacientes:
                 raise ListaVaziaException("paciente")
+            pacientes = []
             for paciente in self.__pacientes:
                 responsavel = "-"
                 if paciente.responsavel is not None:
                     responsavel = "{} (CPF {})".format(
                         paciente.responsavel.nome, paciente.responsavel.cpf)
-                self.__tela_paciente.mostra_paciente({
+                pacientes.append({
                     "nome": paciente.nome, "cpf": paciente.cpf,
                     "celular": paciente.celular,
                     "data_nascimento": paciente.data_nascimento,
                     "idade": paciente.idade_em(date.today()),
                     "responsavel": responsavel})
+            return self.__tela_paciente.mostra_pacientes(
+                pacientes, continuar_operacao)
         except ListaVaziaException as e:
             self.__tela_paciente.mostra_mensagem(e)
+            return False
 
     def excluir_paciente(self) -> None:
         try:
             if not self.__pacientes:
                 raise ListaVaziaException("paciente")
-            self.lista_pacientes()
+            if not self.lista_pacientes(continuar_operacao=True):
+                raise EntradaCancelada
             cpf_paciente = self.__tela_paciente.seleciona_paciente()
             paciente = self.pega_paciente_por_cpf(cpf_paciente)
             if paciente is None:

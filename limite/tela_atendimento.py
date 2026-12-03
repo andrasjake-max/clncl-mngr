@@ -34,7 +34,16 @@ class TelaAtendimento(TelaAbstrata):
              "valor": self.converte_valor})
 
     def mostra_atendimento(self, dados_atendimento: dict) -> None:
-        self.mostra_mensagem(
+        self.mostra_atendimentos([dados_atendimento])
+
+    def mostra_atendimentos(self, atendimentos: list[dict],
+                            continuar_operacao: bool = False) -> bool:
+        return self.mostra_lista("Atendimentos", [
+            self._formata_atendimento(atendimento)
+            for atendimento in atendimentos], continuar_operacao)
+
+    def _formata_atendimento(self, dados_atendimento: dict) -> str:
+        return (
             "ATENDIMENTO {codigo}\n"
             "Clínica: {clinica}\n"
             "Paciente: {paciente}\n"

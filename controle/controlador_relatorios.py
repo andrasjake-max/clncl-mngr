@@ -25,11 +25,13 @@ class ControladorRelatorios:
                 sistema.controlador_clinicas.clinicas,
                 key=lambda c: len(atendimentos.atendimentos_da_clinica(c)),
                 reverse=True)
+            dados_clinicas = []
             for posicao, clinica in enumerate(clinicas, start=1):
-                self.__tela_relatorio.mostra_clinica(posicao, {
+                dados_clinicas.append((posicao, {
                     "nome": clinica.nome, "cidade": clinica.cidade,
                     "quantidade":
-                        len(atendimentos.atendimentos_da_clinica(clinica))})
+                        len(atendimentos.atendimentos_da_clinica(clinica))}))
+            self.__tela_relatorio.mostra_clinicas(dados_clinicas)
         except ListaVaziaException as e:
             self.__tela_relatorio.mostra_mensagem(e)
 
@@ -43,17 +45,19 @@ class ControladorRelatorios:
                 raise ListaVaziaException("atendimento")
             maior = max(a.valor_total() for a in atendimentos)
             menor = min(a.valor_total() for a in atendimentos)
+            dados_atendimentos = []
             for rotulo, valor in (("Mais caro", maior),
                                   ("Mais barato", menor)):
                 for atendimento in atendimentos:
                     if atendimento.valor_total() == valor:
-                        self.__tela_relatorio.mostra_atendimento(rotulo, {
+                        dados_atendimentos.append((rotulo, {
                             "codigo": atendimento.codigo,
                             "tipo": atendimento.tipo.nome,
                             "paciente": atendimento.paciente.nome,
                             "profissional": atendimento.profissional.nome,
                             "data": atendimento.data,
-                            "valor_total": atendimento.valor_total()})
+                            "valor_total": atendimento.valor_total()}))
+            self.__tela_relatorio.mostra_atendimentos(dados_atendimentos)
         except ListaVaziaException as e:
             self.__tela_relatorio.mostra_mensagem(e)
 
@@ -74,9 +78,9 @@ class ControladorRelatorios:
             ranking = sorted(contagem.values(),
                              key=lambda linha: linha["quantidade"],
                              reverse=True)
-            for posicao, linha in enumerate(ranking, start=1):
-                self.__tela_relatorio.mostra_procedimento_realizado(posicao,
-                                                                    linha)
+            dados_procedimentos = list(enumerate(ranking, start=1))
+            self.__tela_relatorio.mostra_procedimentos_realizados(
+                dados_procedimentos)
         except ListaVaziaException as e:
             self.__tela_relatorio.mostra_mensagem(e)
 
@@ -90,15 +94,17 @@ class ControladorRelatorios:
                 raise ListaVaziaException("procedimento")
             maior = max(p.custo for a, p in todos)
             menor = min(p.custo for a, p in todos)
+            dados_procedimentos = []
             for rotulo, custo in (("Mais caro", maior),
                                   ("Mais barato", menor)):
                 for atendimento, procedimento in todos:
                     if procedimento.custo == custo:
-                        self.__tela_relatorio.mostra_procedimento(rotulo, {
+                        dados_procedimentos.append((rotulo, {
                             "descricao": procedimento.descricao,
                             "codigo_atendimento": atendimento.codigo,
                             "custo": procedimento.custo,
-                            "profissional": procedimento.profissional.nome})
+                            "profissional": procedimento.profissional.nome}))
+            self.__tela_relatorio.mostra_procedimentos(dados_procedimentos)
         except ListaVaziaException as e:
             self.__tela_relatorio.mostra_mensagem(e)
 

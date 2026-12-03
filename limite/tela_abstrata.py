@@ -184,6 +184,28 @@ class TelaAbstrata(ABC):
     def mostra_mensagem(self, msg: str) -> None:
         sg.popup(str(msg), title="Sistema de Clínicas")
 
+    def mostra_lista(self, titulo: str, itens: list[str],
+                     continuar_operacao: bool = False) -> bool:
+        conteudo = "\n\n".join(itens) if itens else "Nenhum registro."
+        botoes = (
+            [sg.Button("Próximo", key="-PROXIMO-"),
+             sg.Button("Cancelar", key="-CANCELAR-")]
+            if continuar_operacao
+            else [sg.Button("Fechar", key="-FECHAR-")])
+        layout = [
+            [sg.Multiline(conteudo, size=(90, 24), disabled=True,
+                          expand_x=True, expand_y=True)],
+            botoes,
+        ]
+        janela = sg.Window(titulo, layout, modal=True, resizable=True)
+        try:
+            evento, _ = janela.read()
+        finally:
+            janela.close()
+        if continuar_operacao:
+            return evento == "-PROXIMO-"
+        return True
+
     def formata_data(self, data: date) -> str:
         return data.strftime("%d/%m/%Y")
 

@@ -18,13 +18,18 @@ class TelaTipoAtendimento(TelaAbstrata):
              ("descricao", "Descrição", False)])
 
     def mostra_tipo(self, dados_tipo: dict) -> None:
-        self.mostra_mensagem(
+        self.mostra_tipos([dados_tipo])
+
+    def mostra_tipos(self, tipos: list[dict],
+                     continuar_operacao: bool = False) -> bool:
+        return self.mostra_lista("Tipos de atendimento", [
             "TIPO DE ATENDIMENTO {codigo}\n"
             "Nome: {nome}\n"
             "Descrição: {descricao}".format(
                 codigo=dados_tipo["codigo"],
                 nome=dados_tipo["nome"],
-                descricao=dados_tipo["descricao"] or "-"))
+                descricao=dados_tipo["descricao"] or "-")
+            for dados_tipo in tipos], continuar_operacao)
 
     def seleciona_tipo(self) -> int:
         return self.le_num_inteiro(

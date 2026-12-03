@@ -22,7 +22,11 @@ class TelaProcedimento(TelaAbstrata):
                  valor, (11,))})
 
     def mostra_procedimento(self, dados_procedimento: dict) -> None:
-        self.mostra_mensagem(
+        self.mostra_procedimentos([dados_procedimento])
+
+    def mostra_procedimentos(self, procedimentos: list[dict],
+                             continuar_operacao: bool = False) -> bool:
+        return self.mostra_lista("Procedimentos realizados", [
             "ATENDIMENTO {atendimento} / PROCEDIMENTO {codigo}\n"
             "Descrição: {descricao}\n"
             "Custo: {custo}\n"
@@ -31,7 +35,8 @@ class TelaProcedimento(TelaAbstrata):
                 codigo=dados_procedimento["codigo"],
                 descricao=dados_procedimento["descricao"],
                 custo=self.formata_valor(dados_procedimento["custo"]),
-                profissional=dados_procedimento["profissional"]))
+                profissional=dados_procedimento["profissional"])
+            for dados_procedimento in procedimentos], continuar_operacao)
 
     def seleciona_atendimento(self) -> int:
         return self.le_num_inteiro("Código do atendimento: ")

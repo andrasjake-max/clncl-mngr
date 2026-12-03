@@ -55,7 +55,11 @@ class TelaPagamento(TelaAbstrata):
         return dados_pagamento
 
     def mostra_pagamento(self, dados_pagamento: dict) -> None:
-        self.mostra_mensagem(
+        self.mostra_pagamentos([dados_pagamento])
+
+    def mostra_pagamentos(self, pagamentos: list[dict],
+                          continuar_operacao: bool = False) -> bool:
+        return self.mostra_lista("Pagamentos", [
             "PAGAMENTO {codigo}\n"
             "Data: {data}\n"
             "Atendimento: {atendimento}\n"
@@ -72,7 +76,8 @@ class TelaPagamento(TelaAbstrata):
                 modalidade=dados_pagamento["modalidade"],
                 detalhes=dados_pagamento["detalhes"],
                 restante=self.formata_valor(
-                    dados_pagamento["valor_restante"])))
+                    dados_pagamento["valor_restante"]))
+            for dados_pagamento in pagamentos], continuar_operacao)
 
     def seleciona_pagamento(self) -> int:
         return self.le_num_inteiro(

@@ -55,6 +55,8 @@ class TestRegras(unittest.TestCase):
             for metodo, resposta in respostas.items():
                 pilha.enter_context(
                     patch.object(tela, metodo, return_value=resposta))
+            pilha.enter_context(
+                patch("limite.tela_abstrata.TelaAbstrata.mostra_lista"))
             mensagens = pilha.enter_context(
                 patch.object(tela, "mostra_mensagem"))
             acao()

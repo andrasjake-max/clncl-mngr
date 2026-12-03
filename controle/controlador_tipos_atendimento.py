@@ -40,7 +40,8 @@ class ControladorTiposAtendimento:
     def __seleciona_tipo(self) -> TipoAtendimento:
         if not self.__tipos:
             raise ListaVaziaException("tipo de atendimento")
-        self.lista_tipos()
+        if not self.lista_tipos(continuar_operacao=True):
+            raise EntradaCancelada
         codigo_tipo = self.__tela_tipo.seleciona_tipo()
         tipo = self.pega_tipo_por_codigo(codigo_tipo)
         if tipo is None:
@@ -77,16 +78,19 @@ class ControladorTiposAtendimento:
         except SistemaException as e:
             self.__tela_tipo.mostra_mensagem("ATENCAO: {}".format(e))
 
-    def lista_tipos(self) -> None:
+    def lista_tipos(self, continuar_operacao: bool = False) -> bool:
         try:
             if not self.__tipos:
                 raise ListaVaziaException("tipo de atendimento")
+            tipos = []
             for tipo in self.__tipos:
-                self.__tela_tipo.mostra_tipo({
+                tipos.append({
                     "codigo": tipo.codigo, "nome": tipo.nome,
                     "descricao": tipo.descricao})
+            return self.__tela_tipo.mostra_tipos(tipos, continuar_operacao)
         except ListaVaziaException as e:
             self.__tela_tipo.mostra_mensagem(e)
+            return False
 
     def excluir_tipo(self) -> None:
         try:

@@ -34,8 +34,17 @@ class TelaClinica(TelaAbstrata):
              "horario_fechamento": self._converte_hora})
 
     def mostra_clinica(self, dados_clinica: dict) -> None:
+        self.mostra_clinicas([dados_clinica])
+
+    def mostra_clinicas(self, clinicas: list[dict],
+                        continuar_operacao: bool = False) -> bool:
+        return self.mostra_lista(
+            "Clínicas", [self._formata_clinica(c) for c in clinicas],
+            continuar_operacao)
+
+    def _formata_clinica(self, dados_clinica: dict) -> str:
         profissionais = dados_clinica["profissionais"]
-        self.mostra_mensagem(
+        return (
             "CLÍNICA {codigo}\n"
             "Nome: {nome}\n"
             "Cidade: {cidade}\n"

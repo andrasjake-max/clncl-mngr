@@ -48,20 +48,24 @@ class TelaPaciente(TelaAbstrata):
         return self.le_cpf("CPF do responsável: ")
 
     def mostra_paciente(self, dados_paciente: dict) -> None:
-        self.mostra_mensagem(
-            "PACIENTE\n"
+        self.mostra_pacientes([dados_paciente])
+
+    def mostra_pacientes(self, pacientes: list[dict],
+                         continuar_operacao: bool = False) -> bool:
+        return self.mostra_lista("Pacientes", [
             "Nome: {nome}\n"
             "CPF: {cpf}\n"
             "Celular: {celular}\n"
             "Nascimento: {nascimento} ({idade} anos)\n"
             "Responsável: {responsavel}".format(
-                nome=dados_paciente["nome"],
-                cpf=dados_paciente["cpf"],
-                celular=dados_paciente["celular"],
+                nome=paciente["nome"],
+                cpf=paciente["cpf"],
+                celular=paciente["celular"],
                 nascimento=self.formata_data(
-                    dados_paciente["data_nascimento"]),
-                idade=dados_paciente["idade"],
-                responsavel=dados_paciente["responsavel"]))
+                    paciente["data_nascimento"]),
+                idade=paciente["idade"],
+                responsavel=paciente["responsavel"])
+            for paciente in pacientes], continuar_operacao)
 
     def seleciona_paciente(self) -> str:
         return self.le_cpf("CPF do paciente que deseja selecionar: ")

@@ -4,6 +4,7 @@ from unittest.mock import Mock, patch
 
 import FreeSimpleGUI as sg
 
+from controle.controlador_sistema import ControladorSistema
 from exceptions.entrada_cancelada_exception import EntradaCancelada
 from limite.tela_atendimento import TelaAtendimento
 from limite.tela_clinica import TelaClinica
@@ -173,3 +174,86 @@ class TestTelasGui(unittest.TestCase):
         with self.assertRaises(EntradaCancelada):
             TelaSistema().le_num_inteiro("Código: ")
         popup_mock.assert_called_once()
+
+    @patch("limite.tela_abstrata.sg.Window")
+    def test_lista_de_pacientes_usa_uma_janela_com_todos_os_registros(
+            self, janela_mock: Mock):
+        janela_mock.return_value.read.return_value = (sg.WIN_CLOSED, {})
+        TelaPaciente().mostra_pacientes([
+            {"nome": "Ana", "cpf": "11111111111", "celular": "48999990000",
+             "data_nascimento": date(1990, 5, 20), "idade": 36,
+             "responsavel": "-"},
+            {"nome": "Bruno", "cpf": "22222222222", "celular": "48988880000",
+             "data_nascimento": date(1985, 4, 10), "idade": 41,
+             "responsavel": "-"},
+        ])
+
+        janela_mock.assert_called_once()
+        layout = janela_mock.call_args.args[1]
+        texto = layout[0][0].DefaultText
+        self.assertIn("Ana", texto)
+        self.assertIn("Bruno", texto)
+        janela_mock.return_value.read.assert_called_once()
+
+    @patch("limite.tela_abstrata.sg.Window")
+    def test_lista_contextual_segue_para_operacao_ao_clicar_proximo(
+            self, janela_mock: Mock):
+        janela_mock.return_value.read.return_value = ("-PROXIMO-", {})
+
+        continuar = TelaPaciente().mostra_pacientes([], True)
+
+        self.assertTrue(continuar)
+        janela_mock.assert_called_once()
+        botoes = janela_mock.call_args.args[1][1]
+        self.assertEqual(
+            [botao.ButtonText for botao in botoes],
+            ["Próximo", "Cancelar"])
+
+    @patch("limite.tela_abstrata.sg.Window")
+    def test_cancelar_lista_contextual_nao_continua_operacao(
+            self, janela_mock: Mock):
+        janela_mock.return_value.read.return_value = ("-CANCELAR-", {})
+
+        self.assertFalse(TelaClinica().mostra_clinicas([], True))
+
+    @patch("limite.tela_abstrata.sg.Window")
+    def test_lista_de_clinicas_usa_uma_janela_com_todos_os_registros(
+            self, janela_mock: Mock):
+        janela_mock.return_value.read.return_value = (sg.WIN_CLOSED, {})
+        TelaClinica().mostra_clinicas([
+            {"codigo": 1, "nome": "Centro", "cidade": "Florianópolis",
+             "descricao": "", "horario_abertura": time(8, 0),
+             "horario_fechamento": time(18, 0), "profissionais": []},
+            {"codigo": 2, "nome": "Norte", "cidade": "Joinville",
+             "descricao": "Unidade norte", "horario_abertura": time(9, 0),
+             "horario_fechamento": time(17, 0), "profissionais": ["Ana"]},
+        ])
+
+        janela_mock.assert_called_once()
+        layout = janela_mock.call_args.args[1]
+        texto = layout[0][0].DefaultText
+        self.assertIn("Centro", texto)
+        self.assertIn("Norte", texto)
+        janela_mock.return_value.read.assert_called_once()
+
+    def test_cancelar_listagem_interrompe_alteracao_de_paciente(self):
+        sistema = ControladorSistema()
+        controlador = sistema.controlador_pacientes
+        dados_paciente = {
+            "nome": "Ana",
+            "celular": "48999990000",
+            "cpf": "11111111111",
+            "data_nascimento": date(1990, 5, 20),
+        }
+        with patch.object(TelaPaciente, "pega_dados_paciente",
+                          return_value=dados_paciente), \
+                patch.object(TelaPaciente, "mostra_mensagem"):
+            controlador.incluir_paciente()
+
+        with patch.object(controlador, "lista_pacientes",
+                          return_value=False), \
+                patch.object(TelaPaciente, "seleciona_paciente") as seleciona:
+            with self.assertRaises(EntradaCancelada):
+                controlador.alterar_paciente()
+
+        seleciona.assert_not_called()

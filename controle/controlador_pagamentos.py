@@ -53,7 +53,8 @@ class ControladorPagamentos:
     def __seleciona_pagamento(self) -> Pagamento:
         if not self.__pagamentos:
             raise ListaVaziaException("pagamento")
-        self.lista_pagamentos()
+        if not self.lista_pagamentos(continuar_operacao=True):
+            raise EntradaCancelada
         codigo = self.__tela_pagamento.seleciona_pagamento()
         pagamento = self.pega_pagamento_por_codigo(codigo)
         if pagamento is None:
@@ -104,7 +105,9 @@ class ControladorPagamentos:
             atendimentos = self.__controlador_sistema.controlador_atendimentos
             if not atendimentos.atendimentos:
                 raise ListaVaziaException("atendimento")
-            atendimentos.lista_atendimentos()
+            if not atendimentos.lista_atendimentos(
+                    continuar_operacao=True):
+                raise EntradaCancelada
             dados_pagamento = self.__tela_pagamento.pega_dados_pagamento(
                 BANDEIRAS)
             atendimento = self.__pega_atendimento(
@@ -136,12 +139,14 @@ class ControladorPagamentos:
         except SistemaException as e:
             self.__tela_pagamento.mostra_mensagem("ATENCAO: {}".format(e))
 
-    def lista_pagamentos(self) -> None:
+    def lista_pagamentos(self,
+                         continuar_operacao: bool = False) -> bool:
         try:
             if not self.__pagamentos:
                 raise ListaVaziaException("pagamento")
+            dados_pagamentos = []
             for pagamento in self.__pagamentos:
-                self.__tela_pagamento.mostra_pagamento({
+                dados_pagamentos.append({
                     "codigo": pagamento.codigo, "data": pagamento.data,
                     "atendimento": "{} ({})".format(
                         pagamento.atendimento.codigo,
@@ -152,8 +157,11 @@ class ControladorPagamentos:
                     "detalhes": pagamento.detalhes(),
                     "valor_restante":
                         self.valor_restante(pagamento.atendimento)})
+            return self.__tela_pagamento.mostra_pagamentos(
+                dados_pagamentos, continuar_operacao)
         except ListaVaziaException as e:
             self.__tela_pagamento.mostra_mensagem(e)
+            return False
 
     def excluir_pagamento(self) -> None:
         try:

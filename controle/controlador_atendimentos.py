@@ -51,7 +51,8 @@ class ControladorAtendimentos:
     def __seleciona_atendimento(self) -> Atendimento:
         if not self.__atendimentos:
             raise ListaVaziaException("atendimento")
-        self.lista_atendimentos()
+        if not self.lista_atendimentos(continuar_operacao=True):
+            raise EntradaCancelada
         codigo = self.__tela_atendimento.seleciona_atendimento()
         atendimento = self.pega_atendimento_por_codigo(codigo)
         if atendimento is None:
@@ -68,9 +69,15 @@ class ControladorAtendimentos:
             raise ListaVaziaException("profissional")
         if not sistema.controlador_tipos_atendimento.tipos:
             raise ListaVaziaException("tipo de atendimento")
-        sistema.controlador_clinicas.lista_clinicas()
-        sistema.controlador_pacientes.lista_pacientes()
-        sistema.controlador_tipos_atendimento.lista_tipos()
+        if not sistema.controlador_clinicas.lista_clinicas(
+                continuar_operacao=True):
+            raise EntradaCancelada
+        if not sistema.controlador_pacientes.lista_pacientes(
+                continuar_operacao=True):
+            raise EntradaCancelada
+        if not sistema.controlador_tipos_atendimento.lista_tipos(
+                continuar_operacao=True):
+            raise EntradaCancelada
 
     def __busca_cadastros(self, dados_atendimento: dict) -> dict:
         sistema = self.__controlador_sistema
@@ -181,13 +188,15 @@ class ControladorAtendimentos:
         except SistemaException as e:
             self.__tela_atendimento.mostra_mensagem("ATENCAO: {}".format(e))
 
-    def lista_atendimentos(self) -> None:
+    def lista_atendimentos(self,
+                           continuar_operacao: bool = False) -> bool:
         try:
             if not self.__atendimentos:
                 raise ListaVaziaException("atendimento")
             pagamentos = self.__controlador_sistema.controlador_pagamentos
+            dados_atendimentos = []
             for atendimento in self.__atendimentos:
-                self.__tela_atendimento.mostra_atendimento({
+                dados_atendimentos.append({
                     "codigo": atendimento.codigo,
                     "clinica": atendimento.clinica.nome,
                     "paciente": "{} (CPF {})".format(
@@ -203,8 +212,11 @@ class ControladorAtendimentos:
                     "qtd_procedimentos": len(atendimento.procedimentos),
                     "valor_total": atendimento.valor_total(),
                     "valor_restante": pagamentos.valor_restante(atendimento)})
+            return self.__tela_atendimento.mostra_atendimentos(
+                dados_atendimentos, continuar_operacao)
         except ListaVaziaException as e:
             self.__tela_atendimento.mostra_mensagem(e)
+            return False
 
     def excluir_atendimento(self) -> None:
         try:

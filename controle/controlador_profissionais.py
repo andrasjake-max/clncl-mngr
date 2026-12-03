@@ -50,7 +50,8 @@ class ControladorProfissionais:
         try:
             if not self.__profissionais:
                 raise ListaVaziaException("profissional")
-            self.lista_profissionais()
+            if not self.lista_profissionais(continuar_operacao=True):
+                raise EntradaCancelada
             cpf_profissional = \
                 self.__tela_profissional.seleciona_profissional()
             profissional = self.pega_profissional_por_cpf(cpf_profissional)
@@ -72,25 +73,31 @@ class ControladorProfissionais:
         except SistemaException as e:
             self.__tela_profissional.mostra_mensagem("ATENCAO: {}".format(e))
 
-    def lista_profissionais(self) -> None:
+    def lista_profissionais(self,
+                            continuar_operacao: bool = False) -> bool:
         try:
             if not self.__profissionais:
                 raise ListaVaziaException("profissional")
+            profissionais = []
             for profissional in self.__profissionais:
-                self.__tela_profissional.mostra_profissional({
+                profissionais.append({
                     "nome": profissional.nome, "cpf": profissional.cpf,
                     "celular": profissional.celular,
                     "especialidade": profissional.especialidade,
                     "registro_profissional":
                         profissional.registro_profissional})
+            return self.__tela_profissional.mostra_profissionais(
+                profissionais, continuar_operacao)
         except ListaVaziaException as e:
             self.__tela_profissional.mostra_mensagem(e)
+            return False
 
     def excluir_profissional(self) -> None:
         try:
             if not self.__profissionais:
                 raise ListaVaziaException("profissional")
-            self.lista_profissionais()
+            if not self.lista_profissionais(continuar_operacao=True):
+                raise EntradaCancelada
             cpf_profissional = \
                 self.__tela_profissional.seleciona_profissional()
             profissional = self.pega_profissional_por_cpf(cpf_profissional)

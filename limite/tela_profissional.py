@@ -24,7 +24,11 @@ class TelaProfissional(TelaAbstrata):
              "cpf": lambda valor: self.converte_digitos(valor, (11,))})
 
     def mostra_profissional(self, dados_profissional: dict) -> None:
-        self.mostra_mensagem(
+        self.mostra_profissionais([dados_profissional])
+
+    def mostra_profissionais(self, profissionais: list[dict],
+                             continuar_operacao: bool = False) -> bool:
+        return self.mostra_lista("Profissionais de saúde", [
             "PROFISSIONAL\n"
             "Nome: {nome}\n"
             "CPF: {cpf}\n"
@@ -35,7 +39,8 @@ class TelaProfissional(TelaAbstrata):
                 cpf=dados_profissional["cpf"],
                 celular=dados_profissional["celular"],
                 especialidade=dados_profissional["especialidade"],
-                registro=dados_profissional["registro_profissional"]))
+                registro=dados_profissional["registro_profissional"])
+            for dados_profissional in profissionais], continuar_operacao)
 
     def seleciona_profissional(self) -> str:
         return self.le_cpf(
