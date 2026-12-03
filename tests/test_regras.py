@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 from contextlib import ExitStack
 from datetime import date, time
@@ -26,6 +28,11 @@ class TestRegras(unittest.TestCase):
         silencia_tela = patch("builtins.print")
         silencia_tela.start()
         self.addCleanup(silencia_tela.stop)
+        pasta_dados = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta_dados.cleanup)
+        pasta_original = os.getcwd()
+        self.addCleanup(os.chdir, pasta_original)
+        os.chdir(pasta_dados.name)
         self.sistema = ControladorSistema()
         self.executa(TelaClinica, self.sistema.controlador_clinicas
                      .incluir_clinica, pega_dados_clinica={

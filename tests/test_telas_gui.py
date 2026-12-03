@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 from datetime import date, time
 from unittest.mock import Mock, patch
@@ -17,6 +19,13 @@ from limite.tela_tipo_atendimento import TelaTipoAtendimento
 
 
 class TestTelasGui(unittest.TestCase):
+    def setUp(self) -> None:
+        pasta_dados = tempfile.TemporaryDirectory()
+        self.addCleanup(pasta_dados.cleanup)
+        pasta_original = os.getcwd()
+        self.addCleanup(os.chdir, pasta_original)
+        os.chdir(pasta_dados.name)
+
     @patch("limite.tela_abstrata.sg.Window")
     def test_paciente_normaliza_dados_do_formulario(self, janela_mock: Mock):
         janela = janela_mock.return_value
