@@ -2,42 +2,43 @@ from limite.tela_abstrata import TelaAbstrata
 
 
 class TelaRelatorio(TelaAbstrata):
-    def tela_opcoes(self) -> int:
-        print("-------- RELATORIOS ----------")
-        print("Escolha a opcao")
-        print("1 - Clinicas com maior numero de atendimentos")
-        print("2 - Atendimentos mais caros e mais baratos")
-        print("3 - Procedimentos mais realizados")
-        print("4 - Procedimentos mais caros e mais baratos")
-        print("0 - Retornar")
-        opcao = self.le_num_inteiro("Escolha a opcao: ", [0, 1, 2, 3, 4])
-        return opcao
+    def init_components(self) -> None:
+        self.monta_menu("RELATORIOS", {
+            1: "Clinicas com maior numero de atendimentos",
+            2: "Atendimentos mais caros e mais baratos",
+            3: "Procedimentos mais realizados",
+            4: "Procedimentos mais caros e mais baratos", 0: "Retornar"})
 
-    def mostra_titulo(self, titulo: str) -> None:
-        print("\n===== {} =====".format(titulo))
+    def mostra_clinicas(self, clinicas: list[dict]) -> None:
+        linhas = [["{}o".format(posicao), c["nome"], c["cidade"],
+                   c["quantidade"]]
+                  for posicao, c in enumerate(clinicas, start=1)]
+        self.mostra_tabela("CLINICAS COM MAIOR NUMERO DE ATENDIMENTOS",
+                           ["Posicao", "Clinica", "Cidade", "Atendimentos"],
+                           linhas)
 
-    def mostra_clinica(self, posicao: int, dados_clinica: dict) -> None:
-        print("{}o - {} ({}): {} atendimento(s)".format(
-            posicao, dados_clinica["nome"], dados_clinica["cidade"],
-            dados_clinica["quantidade"]))
+    def mostra_atendimentos(self, atendimentos: list[dict]) -> None:
+        linhas = [[a["rotulo"], a["codigo"], a["tipo"], a["paciente"],
+                   a["profissional"], self.formata_data(a["data"]),
+                   self.formata_valor(a["valor_total"])]
+                  for a in atendimentos]
+        self.mostra_tabela("ATENDIMENTOS MAIS CAROS E MAIS BARATOS",
+                           ["Classificacao", "Atendimento", "Tipo",
+                            "Paciente", "Profissional", "Data", "Total"],
+                           linhas)
 
-    def mostra_atendimento(self, rotulo: str, dados_atendimento: dict) -> None:
-        print("{}: atendimento {} - {} - {} com {} em {} - total {}".format(
-            rotulo, dados_atendimento["codigo"], dados_atendimento["tipo"],
-            dados_atendimento["paciente"], dados_atendimento["profissional"],
-            self.formata_data(dados_atendimento["data"]),
-            self.formata_valor(dados_atendimento["valor_total"])))
+    def mostra_procedimentos_realizados(self,
+                                        procedimentos: list[dict]) -> None:
+        linhas = [["{}o".format(posicao), p["descricao"], p["quantidade"]]
+                  for posicao, p in enumerate(procedimentos, start=1)]
+        self.mostra_tabela("PROCEDIMENTOS MAIS REALIZADOS",
+                           ["Posicao", "Procedimento", "Vezes realizado"],
+                           linhas)
 
-    def mostra_procedimento_realizado(self, posicao: int,
-                                      dados_procedimento: dict) -> None:
-        print("{}o - {}: realizado {} vez(es)".format(
-            posicao, dados_procedimento["descricao"],
-            dados_procedimento["quantidade"]))
-
-    def mostra_procedimento(self, rotulo: str,
-                            dados_procedimento: dict) -> None:
-        print("{}: {} (atendimento {}) - {} - por {}".format(
-            rotulo, dados_procedimento["descricao"],
-            dados_procedimento["codigo_atendimento"],
-            self.formata_valor(dados_procedimento["custo"]),
-            dados_procedimento["profissional"]))
+    def mostra_procedimentos(self, procedimentos: list[dict]) -> None:
+        linhas = [[p["rotulo"], p["descricao"], p["codigo_atendimento"],
+                   self.formata_valor(p["custo"]), p["profissional"]]
+                  for p in procedimentos]
+        self.mostra_tabela("PROCEDIMENTOS MAIS CAROS E MAIS BARATOS",
+                           ["Classificacao", "Procedimento", "Atendimento",
+                            "Custo", "Profissional"], linhas)

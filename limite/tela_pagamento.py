@@ -1,60 +1,89 @@
+import FreeSimpleGUI as sg
 from limite.tela_abstrata import TelaAbstrata
 
-MODALIDADES = {1: "dinheiro", 2: "pix", 3: "cartao"}
+CABECALHO = ["Codigo", "Data", "Atendimento", "Paciente", "Valor pago",
+             "Modalidade", "Detalhes", "Restante"]
+MODALIDADES = {"dinheiro": "Dinheiro", "pix": "PIX",
+               "cartao": "Cartao de credito"}
 
 
 class TelaPagamento(TelaAbstrata):
-    def tela_opcoes(self) -> int:
-        print("-------- PAGAMENTOS ----------")
-        print("Escolha a opcao")
-        print("1 - Registrar Pagamento")
-        print("2 - Alterar Pagamento")
-        print("3 - Listar Pagamentos")
-        print("4 - Excluir Pagamento")
-        print("0 - Retornar")
-        opcao = self.le_num_inteiro("Escolha a opcao: ", [0, 1, 2, 3, 4])
-        return opcao
+    def init_components(self) -> None:
+        self.monta_menu("PAGAMENTOS", {
+            1: "Registrar Pagamento", 2: "Alterar Pagamento",
+            3: "Listar Pagamentos", 4: "Excluir Pagamento", 0: "Retornar"})
 
-    def pega_dados_pagamento(self, bandeiras: tuple) -> dict:
-        print("-------- DADOS PAGAMENTO ----------")
-        codigo_atendimento = self.le_num_inteiro("Codigo do atendimento: ")
-        data = self.le_data("Data do pagamento")
-        valor = self.le_valor("Valor pago (R$): ", minimo=0.01)
-        print("Modalidade de pagamento")
-        print("1 - Dinheiro")
-        print("2 - PIX")
-        print("3 - Cartao de credito")
-        opcao = self.le_num_inteiro("Escolha a modalidade: ", [1, 2, 3])
-        dados_pagamento = {"codigo_atendimento": codigo_atendimento,
-                           "data": data, "valor_pago": valor,
-                           "modalidade": MODALIDADES[opcao]}
-        if opcao == 2:
-            dados_pagamento["cpf_pagador"] = self.le_cpf("CPF do pagador: ")
-        elif opcao == 3:
-            dados_pagamento["numero_cartao"] = self.le_digitos(
-                "Numero do cartao: ", tuple(range(13, 20)))
-            print("Bandeira do cartao")
-            for numero, bandeira in enumerate(bandeiras, start=1):
-                print("{} - {}".format(numero, bandeira))
-            escolha = self.le_num_inteiro(
-                "Escolha a bandeira: ", list(range(1, len(bandeiras) + 1)))
-            dados_pagamento["bandeira"] = bandeiras[escolha - 1]
-        return dados_pagamento
+    def pega_dados_pagamento(
+            self, bandeiras: tuple, atendimentos: list[dict],
+            dados_atuais: dict | None = None) -> dict | None:
+        atuais = {"codigo_atendimento": None, "data": None, "valor_pago": "",
+                  "modalidade": "dinheiro", "cpf_pagador": "",
+                  "numero_cartao": "", "bandeira": ""}
+        atuais.update(dados_atuais or {})
+        opcoes = ["{} - {} - {} - restante {}".format(
+            a["codigo"], a["tipo"], a["paciente"],
+            self.formata_valor(a["valor_restante"])) for a in atendimentos]
+        chaves = [a["codigo"] for a in atendimentos]
+        atual = ""
+        if atuais["codigo_atendimento"] in chaves:
+            atual = opcoes[chaves.index(atuais["codigo_atendimento"])]
+        campos = [
+            self.linha_opcoes("Atendimento", "atendimento", opcoes, atual),
+            self.linha_data("Data do pagamento", "data", atuais["data"]),
+            self.linha_campo("Valor pago (R$)",
+                             sg.InputText(atuais["valor_pago"],
+                                          key="valor_pago", size=(12, 1))),
+            self.linha_campo("Modalidade", *[
+                sg.Radio(texto, "modalidade", key=chave,
+                         default=atuais["modalidade"] == chave)
+                for chave, texto in MODALIDADES.items()]),
+            self.linha_campo("CPF do pagador (PIX)",
+                             sg.InputText(atuais["cpf_pagador"],
+                                          key="cpf_pagador")),
+            self.linha_campo("Numero do cartao",
+                             sg.InputText(atuais["numero_cartao"],
+                                          key="numero_cartao")),
+            self.linha_opcoes("Bandeira do cartao", "bandeira",
+                              list(bandeiras), atuais["bandeira"])]
 
-    def mostra_pagamento(self, dados_pagamento: dict) -> None:
-        print("CODIGO DO PAGAMENTO: ", dados_pagamento["codigo"])
-        print("DATA: ", self.formata_data(dados_pagamento["data"]))
-        print("ATENDIMENTO: ", dados_pagamento["atendimento"])
-        print("PACIENTE: ", dados_pagamento["paciente"])
-        print("VALOR PAGO: ",
-              self.formata_valor(dados_pagamento["valor_pago"]))
-        print("MODALIDADE: ", dados_pagamento["modalidade"])
-        print("DETALHES: ", dados_pagamento["detalhes"])
-        print("RESTANTE DO ATENDIMENTO: ",
-              self.formata_valor(dados_pagamento["valor_restante"]))
-        print("\n")
+        def converte_dados(values: dict) -> dict:
+            dados_pagamento = {
+                "codigo_atendimento": self.le_opcao(
+                    values["atendimento"], "atendimento", opcoes, chaves),
+                "data": self.le_data(values["data"], "data do pagamento"),
+                "valor_pago": self.le_valor(values["valor_pago"],
+                                            "valor pago", minimo=0.01),
+                "modalidade": "dinheiro"}
+            if values["pix"]:
+                dados_pagamento["modalidade"] = "pix"
+                dados_pagamento["cpf_pagador"] = self.le_cpf(
+                    values["cpf_pagador"], "CPF do pagador")
+            elif values["cartao"]:
+                dados_pagamento["modalidade"] = "cartao"
+                dados_pagamento["numero_cartao"] = self.le_digitos(
+                    values["numero_cartao"], "numero do cartao",
+                    tuple(range(13, 20)))
+                dados_pagamento["bandeira"] = self.le_opcao(
+                    values["bandeira"], "bandeira", list(bandeiras),
+                    list(bandeiras))
+            return dados_pagamento
 
-    def seleciona_pagamento(self) -> int:
-        codigo = self.le_num_inteiro(
-            "Codigo do pagamento que deseja selecionar: ")
-        return codigo
+        return self.le_formulario("DADOS PAGAMENTO", campos, converte_dados)
+
+    def __monta_linhas(self, pagamentos: list[dict]) -> list[list]:
+        return [[p["codigo"], self.formata_data(p["data"]), p["atendimento"],
+                 p["paciente"], self.formata_valor(p["valor_pago"]),
+                 p["modalidade"], p["detalhes"],
+                 self.formata_valor(p["valor_restante"])]
+                for p in pagamentos]
+
+    def mostra_pagamentos(self, pagamentos: list[dict]) -> None:
+        self.mostra_tabela("PAGAMENTOS", CABECALHO,
+                           self.__monta_linhas(pagamentos))
+
+    def seleciona_pagamento(self, pagamentos: list[dict]) -> int | None:
+        indice = self.seleciona_linha("SELECIONE O PAGAMENTO", CABECALHO,
+                                      self.__monta_linhas(pagamentos))
+        if indice is None:
+            return None
+        return pagamentos[indice]["codigo"]
